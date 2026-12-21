@@ -195,7 +195,7 @@ th{color:var(--ac)}
 </svg>
 <div id="cvBox">
  <div class="cvTag">☣ SURVIVE • BUILD • DEFEND ☣</div>
- <h1>BANGKOK<span>LAST HAVEN</span></h1>
+ <h1>BANGKOK<span>LAST HAVEN</span></h1><div class="cvHint" id="cvVer" style="margin:2px 0 0"></div>
  <div class="cvTh">ที่หลบภัยสุดท้ายแห่งบางกอก</div>
  <div class="cvBtns">
   <button class="cvBtn" id="cvPlay">▶ เริ่มเกม</button>
@@ -210,7 +210,7 @@ th{color:var(--ac)}
   <div class="chip" id="tMoney">💰 0</div>
   <div class="chip" id="tScrap">🔩 0</div>
   <div class="chip" id="tPop">👥 0/0</div>
-  <div class="chip" id="tStar">⭐</div>
+  <div class="chip" id="tStar" style="cursor:pointer" onclick="openRank()" title="ดูเงื่อนไขเลื่อนระดับดาวของฐาน">⭐</div>
   <div class="chip" id="tBuff" style="display:none"></div>
   <div class="chip" id="tWx">☀️</div>
   <div class="chip" id="tSnd" style="cursor:pointer" onclick="toggleSnd()">🔊</div>
@@ -300,6 +300,7 @@ const DEFS=[
  B(31,'อู่ซ่อมรถบางกอก','train',2,2,3500,150,3,4,'🏍️','#555a66',48,{tip:'สร้าง/ซ่อมพาหนะ ใช้ในภารกิจดันเจี้ยน (เมนู 📜)'}),
  B(32,'ป้อมปืนกลประจำฐาน','def',1,1,1800,60,3,2,'🔫','#5a5f4a',44,{turret:1,tip:'ยิงซอมบี้ในรัศมี 8.5 ช่องอัตโนมัติ'}),
  B(33,'กับดักลวดหนาม','def',1,1,600,25,2,1,'🕸️','#7a7a7a',16,{trap:1,block:false,tip:'ทำดาเมจ+ชะลอซอมบี้ในรัศมี 3.4 ช่อง (วางใกล้ประตู)'}),
+ B(34,'ศาลหลักเมืองตำนาน','deco',2,2,8000,300,4,14,'🏛️','#f2c14e',56,{secret:1,u:{price:30,dur:5,hp:.15,sta:.15,sat:10,exp:10,g:{luck:.15,maxHp:.4}},tip:'สิ่งก่อสร้างลับระดับตำนาน — ผู้รอดชีวิตมากราบไหว้ได้ความพอใจสูง + EXP + โชคเล็กน้อย'}),
  B(28,'ศาลพระภูมิประจำฐาน','deco',1,1,500,15,2,6,'🛕','#d9b24a',30,{shape:'shrine',u:{price:5,dur:3,sat:4,g:{luck:.25,fear:.3}}})
 ];
 const D={};DEFS.forEach(d=>D[d.id]=d);
@@ -482,7 +483,7 @@ const newLedger=()=>({income:0,tax:0,spend:0,kills:0,rescue:0,recruit:0});
 function updR(){const x0=(WORLD-G.BS)/2;RC={x0,y0:x0,x1:x0+G.BS,y1:x0+G.BS};}
 function newGame(){
  G={money:1500,scrap:60,min:7*60,day:1,speed:1,BS:10,buildings:[],bid:1,sid:1,survivors:[],zombies:[],paths:{},parts:[],floats:[],tracers:[],
-  combos:[],discovered:{},rp:0,ledger:[],today:newLedger(),stars:1,appeal:0,bonus:{income:0,loot:0,recruit:0,exp:0,heal:0},black:[],
+  combos:[],discovered:{},rp:0,ledger:[],today:newLedger(),stars:1,rank:1,rep:0,rankReady:0,appeal:0,bonus:{income:0,loot:0,recruit:0,exp:0,heal:0},black:[],
   t:0,zT:2,arrT:25,bossDay:0,rT:0,pets:[],strays:[],pity:0,pulls:0,gstar:{},biome:'home',mat:{},unlock:{},veh:[],gate:{hp:1000,max:1000},wx:null,horde:null,hordeDay:0,gateAtk:0,lastPull:null,strayT:50,petId:1,rare:0,bp:0,dex:{},exp:null,buff:null,festMonth:0,lastExp:null,dunDone:{},settleToast:{},lastStar:1,parties:[],pid:1,zones:[],rings:[],medals:0,hall:{},tut:{step:1},awN:0,sT:0,bT:0,autoFeed:false,fame:0,shopUp:0,fT:0};
  updR();genProps();rebuildOcc();genBlack();giveGateTurret();
  for(let i=0;i<3;i++){const s=mkS(GX+.5+rnd(-1.5,1.5),RC.y1-1.5-rnd(0,1.5));s.mode='idle';s.credits=ri(150,300);giveStarterGear(s);G.survivors.push(s);}
@@ -576,6 +577,7 @@ function exitPos(b){
 
 /* ============ คำนวณ appeal / คอมโบ / ดาว ============ */
 function adjR(a,b){return a.x<=b.x+b.d.w&&b.x<=a.x+a.d.w&&a.y<=b.y+b.d.h&&b.y<=a.y+a.d.h;}
+function legacyStars(sc){let st=1;[25,70,140,240].forEach(t=>{if(sc>=t)st++;});return st;}
 function recalc(){
  const old=G.combos.length;
  for(const b of G.buildings)b.cm=1;
@@ -584,7 +586,7 @@ function recalc(){
   for(const ba of G.buildings){if(ba.d.id!==c.a)continue;
    for(const bb of G.buildings){if(bb.d.id!==c.b||bb===ba)continue;
     if(adjR(ba,bb)){G.combos.push({c,a:ba,b:bb});ba.cm+=c.m;bb.cm+=c.m;
-     if(!G.discovered[c.n]){G.discovered[c.n]=1;toast('🎉 COMBO! '+c.n+' (+'+Math.round(c.m*100)+'% รายได้)');}}}}
+     if(!G.discovered[c.n]){G.discovered[c.n]=1;addRep(REP.combo);toast('🎉 COMBO! '+c.n+' (+'+Math.round(c.m*100)+'% รายได้)');}}}}
  }
  let ap=0;for(const b of G.buildings)if(!b.free)ap+=b.d.app;
  for(const k of G.combos)ap+=k.c.ap;
@@ -597,12 +599,86 @@ function recalc(){
  if(G.hall){bo.income+=G.hall.inc?.08:0;bo.loot+=G.hall.loot?.08:0;bo.exp+=G.hall.exp?.08:0;bo.heal+=G.hall.heal?.1:0;bo.recruit+=G.hall.statue?.1:0;}
 G.bonus=bo;
  const score=ap+G.buildings.filter(b=>!b.free).length*1.5+G.survivors.length*2+settled*6+(G.BS-10)*3;
- let st=1;[25,70,140,240].forEach(t=>{if(score>=t)st++;});
- G.stars=st;
- if(st>G.lastStar){toast('⭐ ฐานเลื่อนเป็น '+st+' ดาว! ปลดล็อกสิ่งก่อสร้าง/ของใหม่');}
- G.lastStar=st;G.score=score;
+ G.stars=clamp(G.rank||1,1,5);
+ G.lastStar=G.stars;G.score=score;
 }
 const popCap=()=>5+G.stars*3;
+
+/* ============ ระบบระดับดาวฐานที่มั่น (Outpost Star Rank 1★-5★) ============ */
+// คะแนนชื่อเสียงฐาน (Reputation) — ปรับตัวเลขได้ที่นี่
+const REP={day:8,kill:1,boss:8,settle:40,combo:25,award:50,dunDiv:10};
+function addRep(n){G.rep=(G.rep||0)+n;}
+let rankOpen=false,rankOK=false;
+const RANKS=[null,
+ {n:'ค่ายพักแรมชั่วคราว',ic:'⛺'},
+ {n:'ชุมชนผู้รอดชีวิต',ic:'🏘️',rep:500,bld:5,settle:2,dun:[1],
+  rw:{m:1500,txt:['🗺️ ปลดล็อกขยายอาณาเขตขั้นที่ 2 (14x14)','👥 เพิ่มความจุผู้รอดชีวิตในฐาน (+3 คน)','💰 รับเงินทุน ฿1,500']}},
+ {n:'ฐานที่มั่นมาตรฐาน',ic:'🏛️',rep:2000,combo:3,settle:5,dun:[3,4],
+  rw:{m:4000,txt:['🗺️ ปลดล็อกขยายอาณาเขตขั้นที่ 3 (18x18)','🛍️ ปลดล็อกร้านค้าอัปเกรดสูงสุดระดับ SR','👥 เพิ่มความจุผู้รอดชีวิตในฐาน (+3 คน)','💰 รับเงินทุน ฿4,000']}},
+ {n:'ป้อมปราการแห่งบางกอก',ic:'🏰',rep:6000,combo:6,settle:8,job3:2,dun:[5],
+  rw:{m:10000,txt:['🗺️ ปลดล็อกขยายอาณาเขตสูงสุด (24x24)','🏛️ ปลดล็อกสิ่งก่อสร้างลับระดับตำนาน: ศาลหลักเมืองตำนาน (หมวดสิ่งตกแต่ง)','👥 เพิ่มความจุผู้รอดชีวิตในฐาน (+3 คน)','💰 รับเงินทุน ฿10,000']}},
+ {n:'มหานครผู้กอบกู้กรุง (ระดับสูงสุด)',ic:'🌆',rep:15000,combo:10,settle:12,dun:[6,7],boss:1,
+  rw:{m:30000,medals:60,txt:['🗺️ ปลดล็อกสิทธิ์ย้ายไปบุกเบิกเขตใหม่ใน กทม. (Multi-Region) พาสมาชิกหลักย้ายตามไปได้','👥 เพิ่มความจุผู้รอดชีวิตในฐาน (+3 คน)','💰 รับเงินทุน ฿30,000','🏅 เหรียญตราเกียรติยศ +60']}}
+];
+const jobTier=s=>{const j=JOBS30[s.jobId];let t=j?j.t:1;for(const k in (s.done||{})){const jj=JOBS30[k];if(jj&&jj.t>t)t=jj.t;}return t;};
+const comboKinds=()=>new Set(G.combos.map(k=>k.c.n)).size;
+function rankItems(r){
+ const R=RANKS[r],o=[];
+ const nb=G.buildings.filter(b=>!b.free).length,ns=G.survivors.filter(x=>x.settled).length;
+ o.push({t:'⭐ มีคะแนนชื่อเสียงฐาน '+fmt(R.rep)+' แต้ม',cur:Math.floor(G.rep||0),need:R.rep});
+ if(R.bld)o.push({t:'🏗️ สร้างสิ่งก่อสร้างอย่างน้อย '+R.bld+' หลัง',cur:nb,need:R.bld});
+ if(R.combo)o.push({t:'🔗 สร้างคอมโบสิ่งก่อสร้างติดกัน (ต่างชนิดกัน) อย่างน้อย '+R.combo+' คอมโบ',cur:comboKinds(),need:R.combo});
+ o.push({t:'🏡 มีผู้รอดชีวิตตั้งถิ่นฐานถาวร (Settle In) '+R.settle+' คน',cur:ns,need:R.settle});
+ if(R.job3)o.push({t:'🎓 มีคนเปลี่ยนอาชีพถึง Tier 3 อย่างน้อย '+R.job3+' คน',cur:G.survivors.filter(x=>jobTier(x)>=3).length,need:R.job3});
+ for(const id of R.dun){const D=DUN.find(d=>d.id===id);o.push({t:(R.boss?'👑 ปราบบอสสูงสุดที่ ':'🏴 เคลียร์ดันเจี้ยน ')+'"'+(D?D.n:id)+'"',cur:G.dunDone[id]?1:0,need:1,flag:1});}
+ for(const x of o)x.ok=x.cur>=x.need;
+ return o;
+}
+function rankTick(){
+ if(G.rank>=5){rankOK=false;return;}
+ rankOK=rankItems(G.rank+1).every(x=>x.ok);
+ if(rankOK&&G.rankReady!==G.rank){G.rankReady=G.rank;toast('✅ ครบเงื่อนไขเลื่อนเป็น '+(G.rank+1)+' ดาวแล้ว! แตะ ⭐ ที่แถบด้านบนเพื่อเลื่อนระดับ');SFX.play('lvl');}
+}
+function openRank(){
+ if(xPrevSpd===null){xPrevSpd=G.speed;G.speed=0;}
+ rankOpen=true;renderRank();$('xwc').scrollTop=0;
+}
+function renderRank(){
+ rankTick();
+ const r=G.rank,st=$('xwc').scrollTop;
+ let h=xHead('⭐ ระดับดาวของฐานที่มั่น');
+ h+='<div class="det"><div style="font-size:16px">'+'⭐'.repeat(r)+'<span style="opacity:.5">'+'☆'.repeat(5-r)+'</span> <b style="color:#ffd27a">'+RANKS[r].ic+' '+RANKS[r].n+'</b></div><div class="note">คะแนนชื่อเสียงฐานตอนนี้: <b style="color:#ffd27a">'+fmt(G.rep||0)+'</b> แต้ม • ความจุผู้รอดชีวิต '+G.survivors.length+'/'+popCap()+' คน</div></div>';
+ h+='<div class="chips">'+[1,2,3,4,5].map(i=>'<div class="cc '+(i===r?'on':'')+'" style="'+(i<r?'opacity:.7':'')+'">'+(i<=r?'✅ ':'🔒 ')+i+'★</div>').join('')+'</div>';
+ if(r<5){
+  const nx=r+1,R=RANKS[nx],it=rankItems(nx),done=it.filter(x=>x.ok).length;
+  h+='<div class="tier">📋 เงื่อนไขเลื่อนสู่ '+nx+' ดาว '+'⭐'.repeat(nx)+' — '+R.n+' ('+done+'/'+it.length+')</div>';
+  for(const x of it){
+   const pc=Math.min(100,Math.floor(x.cur/x.need*100));
+   h+='<div class="gr"><div style="min-width:28px;font-size:19px">'+(x.ok?'✅':'⬜')+'</div><div style="flex:1"><span style="'+(x.ok?'color:#7dff9a':'')+'">'+x.t+'</span>'+
+    (x.flag?'<div class="note">'+(x.ok?'เคลียร์แล้ว':'ยังไม่เคลียร์ (เปิดที่ 📜 ภารกิจ)')+'</div>':'<div style="height:5px;background:#242b40;border-radius:3px;margin-top:3px"><div style="height:5px;border-radius:3px;width:'+pc+'%;background:'+(x.ok?'#4fd36b':'#ffd24a')+'"></div></div><div class="note">'+fmt(Math.min(x.cur,x.need))+' / '+fmt(x.need)+'</div>')+'</div></div>';
+  }
+  h+='<div class="tier">🎁 รางวัลเมื่อเลื่อนเป็น '+nx+' ดาว</div><div class="det">'+R.rw.txt.map(t=>'• '+t).join('<br>')+'</div>';
+  h+='<div class="chips" style="margin-top:8px">'+(done===it.length?'<button class="btn ping" style="background:#ffd24a;color:#201400;border-color:#ffe08a;font-weight:700" onclick="doRankUp()">⬆️ เลื่อนระดับดาว!</button>':'<button class="btn" disabled>ยังทำเงื่อนไขไม่ครบ ('+done+'/'+it.length+')</button>')+'<button class="btn" onclick="closeX()">ปิด</button></div>';
+  h+='<div class="note">💡 คะแนนชื่อเสียงได้จาก: เคลียร์ดันเจี้ยน (ครั้งแรกได้ x2) • กำจัดซอมบี้/บอส • ผ่านไปแต่ละวัน • ผู้รอดชีวิตตั้งถิ่นฐานครั้งแรก • ค้นพบคอมโบใหม่ • งานประกาศรางวัลประจำเดือน</div>';
+ }else{
+  h+='<div class="det" style="border-color:#ffd24a">🌆 ฐานของคุณอยู่ที่ระดับสูงสุดแล้ว! ปลดล็อกสิทธิ์ย้ายไปบุกเบิกเขตใหม่ใน กทม. (Multi-Region) พร้อมพาสมาชิกหลักไปด้วยได้</div>';
+  h+='<div class="chips"><button class="btn" style="background:#ffd24a;color:#201400;border-color:#ffe08a" onclick="closeX();openMove()">🗺️ ย้ายไปบุกเบิกเขตใหม่</button><button class="btn" onclick="closeX()">ปิด</button></div>';
+ }
+ showX(h);$('xwc').scrollTop=st;
+}
+function doRankUp(){
+ if(G.rank>=5)return;
+ const nx=G.rank+1;
+ if(!rankItems(nx).every(x=>x.ok)){toast('ยังทำเงื่อนไขเลื่อนระดับไม่ครบ');renderRank();return;}
+ const R=RANKS[nx];
+ G.rank=nx;G.money+=R.rw.m;if(R.rw.medals)G.medals+=R.rw.medals;
+ recalc();SFX.play('lvl');
+ for(let i=0;i<46;i++)G.parts.push({x:GX+.5+rnd(-3,3),y:RC.y1-2+rnd(-3,3),z:2,vx:rnd(-2,2),vy:rnd(-2,2),vz:rnd(8,18),life:1.3,col:pick(['#ffd24a','#ff7a3a','#7dff9a','#7ad0ff','#ff8ad0']),sz:3,b:3});
+ toast('⭐ ฐานเลื่อนเป็น '+nx+' ดาว «'+R.n+'»! รับเงินทุน ฿'+fmt(R.rw.m)+(R.rw.medals?' + 🏅'+R.rw.medals:''));
+ if(nx===4)toast('🏛️ ปลดล็อกสิ่งก่อสร้างลับระดับตำนาน — ดูได้ในหมวด สิ่งตกแต่ง');
+ if(nx===5)toast('🗺️ ปลดล็อกสิทธิ์ย้ายไปบุกเบิกเขตใหม่ (Multi-Region) แล้ว');
+ save(false);rankTick();updTop();refreshPanel();renderRank();
+}
 
 /* ============ ผู้รอดชีวิต ============ */
 const expNeed=l=>Math.floor(25+l*l*3.2+l*12);
@@ -933,7 +1009,7 @@ function killZ(s,z){
  const tax=cr*LOOT_TAX;cr-=tax;
  s.credits+=cr;s.mEarn=(s.mEarn||0)+cr+tax;G.money+=tax;G.today.tax+=tax;
  const sc=Math.round(ri(t.sc[0],t.sc[1])*(1+G.bonus.loot)*(hasSk(s,'scrap')?2:1)*BIO[G.biome].scr);G.scrap+=sc;
- s.kills++;G.today.kills++;gainExp(s,t.exp*(1+G.day*.02));
+ s.kills++;G.today.kills++;if(!t.minion)addRep(t.boss?REP.boss:REP.kill);gainExp(s,t.exp*(1+G.day*.02));
  s.sat=Math.min(100,s.sat+.4);
  flt(z.x,z.y,'+฿'+Math.floor(cr)+(sc?' 🔩'+sc:''),'#ffe27a');
  lootExtra(s,t,z.x,z.y);
@@ -1700,10 +1776,10 @@ function setHtml(s){
 /* ===== v5: รางวัลประจำเดือน • สอนเล่น • ตั้งค่า/ช่วยเหลือ ===== */
 let xPrevSpd=null,hallSid=0,wikiTab=1;
 function showX(h){$('xwc').innerHTML=h;$('xwin').style.display='flex';}
-function closeX(){$('xwin').style.display='none';if(xPrevSpd!==null){G.speed=xPrevSpd;xPrevSpd=null;}}
+function closeX(){$('xwin').style.display='none';rankOpen=false;if(xPrevSpd!==null){G.speed=xPrevSpd;xPrevSpd=null;}}
 const xHead=t=>'<span class="wx" onclick="closeX()">✕</span><h2>'+t+'</h2>';
 function awardsRun(){
- const L=G.survivors;if(!L.length)return;G.awN++;
+ const L=G.survivors;if(!L.length)return;G.awN++;addRep(REP.award);
  const best=f=>L.slice().sort((a,b)=>f(b)-f(a))[0];
  const cats=[['🧟 นักล่าซอมบี้สูงสุด',best(x=>x.kills-(x.k0||0)),x=>(x.kills-(x.k0||0))+' ตัว'],['💰 ตัวทำเงินสูงสุด',best(x=>x.mEarn||0),x=>'฿'+fmt(x.mEarn||0)],['💖 ขวัญใจมหาชน',best(x=>x.sat),x=>'พอใจ '+Math.round(x.sat)+'/100']];
  const pm=Math.round(1500*(1+G.awN*.25)),total=pm*3,med=3*3+3;
@@ -1768,7 +1844,7 @@ function unstickAll(){
 function wikiHtml(){
  const T=['พื้นฐาน/เศรษฐกิจ','คอมโบสิ่งก่อสร้าง','35 อาชีพ/อุปกรณ์','ดันเจี้ยน/สัตว์เลี้ยง'];
  let h='<div class="chips">'+T.map((t,i)=>'<div class="cc '+(wikiTab===i+1?'on':'')+'" onclick="wikiTab='+(i+1)+';openSettings()">'+(i+1)+'. '+t+'</div>').join('')+'</div>';
- if(wikiTab===1)h+='<div class="note">• ผู้รอดชีวิตเดินช้อป/ใช้บริการในฐาน จ่ายเงินเข้ากองกลาง (💰) และออกไปล่าซอมบี้เอง เงินดรอป '+Math.round(LOOT_TAX*100)+'% เข้ากองกลาง ที่เหลือเข้ากระเป๋าตัวละคร<br>• 🔩 Scrap ใช้สร้าง/คราฟต์ • ⚙️ ชิ้นส่วนแรร์ได้จากศัตรูระดับสูง<br>• ฐานเลื่อนดาว ⭐ ตามคะแนน (ตึก คน ผู้ปักหลัก ขนาดฐาน) เพื่อปลดล็อกของใหม่และเพิ่มจำนวนคน<br>• พอใจ 80+ จะขอปักหลักถาวร → สร้าง "บ้านพักผู้รอดชีวิต" รับโบนัสเมือง<br>• HP หมด = หมดสติ ไม่ตายถาวร เพื่อนจะหามกลับ • ทุก 30 วันมีงานประกาศรางวัล แลกเหรียญที่ 🏛️ หอเกียรติยศ<br>• คีย์ลัด: Space=หยุด • 1/2/3=ความเร็ว • WASD=เลื่อน</div>';
+ if(wikiTab===1)h+='<div class="note">• ผู้รอดชีวิตเดินช้อป/ใช้บริการในฐาน จ่ายเงินเข้ากองกลาง (💰) และออกไปล่าซอมบี้เอง เงินดรอป '+Math.round(LOOT_TAX*100)+'% เข้ากองกลาง ที่เหลือเข้ากระเป๋าตัวละคร<br>• 🔩 Scrap ใช้สร้าง/คราฟต์ • ⚙️ ชิ้นส่วนแรร์ได้จากศัตรูระดับสูง<br>• ระดับดาวฐาน ⭐ 1-5: แตะที่ ⭐ บนแถบด้านบนเพื่อดูเช็กลิสต์เงื่อนไข (ชื่อเสียง สิ่งก่อสร้าง คอมโบ ผู้ตั้งถิ่นฐาน ดันเจี้ยน) แล้วกด "เลื่อนระดับดาว!" เพื่อรับรางวัลและปลดล็อกของใหม่<br>• พอใจ 80+ จะขอปักหลักถาวร → สร้าง "บ้านพักผู้รอดชีวิต" รับโบนัสเมือง<br>• HP หมด = หมดสติ ไม่ตายถาวร เพื่อนจะหามกลับ • ทุก 30 วันมีงานประกาศรางวัล แลกเหรียญที่ 🏛️ หอเกียรติยศ<br>• คีย์ลัด: Space=หยุด • 1/2/3=ความเร็ว • WASD=เลื่อน</div>';
  else if(wikiTab===2)h+='<div class="note">วางสิ่งก่อสร้างคู่กันเพื่อเปิดคอมโบ (ป้าย COMBO! ได้โบนัสรายได้/ความดึงดูด)</div>'+COMBOS.map(c=>'<div class="gr"><div class="b">'+c.i+' <b>'+c.n+'</b><br><span class="note">'+D[c.a].n+' + '+D[c.b].n+'</span></div></div>').join('');
  else if(wikiTab===3)h+='<div class="note">แบ่ง Tier 1–4 เปลี่ยนอาชีพได้เมื่อ ★ Mastered • 🔰 FORMATION: ปาร์ตี้ครบสายหน้า+ไกล+ซัพพอร์ต ได้ ATK/DEF +20% • ท่าไม้ตายทีมเมื่อเกจเต็ม<br>🧩 เซตอุปกรณ์ (ความหายากเดียวกันครบ 4 ช่อง):<br>'+SETD.map((x,i)=>'['+RAR_ORDER[i]+'] '+x).join('<br>')+'</div>'+JOBS30.filter(j=>j).map(j=>'<div class="gr"><div class="b">'+j.ic+' <b>'+j.n+'</b> • T'+j.t+'<br><span class="note">'+(j.req.length?(j.any?'ผ่าน Tier 4 อย่างน้อย '+j.any+' อาชีพ':'ต้องผ่าน: '+j.req.map(r=>JOBS30[r].n).join(' + ')):'เริ่มได้เลย')+(j.sk?' • '+j.sk:'')+'</span></div></div>').join('');
  else h+='<div class="note">🗺️ ดันเจี้ยน กทม. (เลือกสมาชิก ≤4 คนที่ HP ≥60% ที่ 📜 ภารกิจ)</div>'+DUN.map(d=>'<div class="gr"><div class="b">'+d.ic+' <b>'+d.n+'</b> • Lv.'+d.lv[0]+'–'+d.lv[1]+'<br><span class="note">'+d.info+'</span></div></div>').join('')+'<div class="note" style="margin-top:6px">🐾 สัตว์เลี้ยง/หุ่นยนต์</div>'+Object.keys(PT).map(k=>'<div class="gr"><div class="b">'+PT[k].ic+' <b>'+PT[k].n+'</b><br><span class="note">'+PT[k].tip+'</span></div></div>').join('');
@@ -1786,7 +1862,7 @@ function step(dt){
  G.t+=dt;G.min+=dt*10;
  const nd=Math.floor(G.min/1440)+1;
  if(nd>G.day){
-  G.today.day=G.day;G.ledger.push(G.today);if(G.ledger.length>14)G.ledger.shift();G.today=newLedger();G.day=nd;genBlack();if((nd-1)%30===0)awardsRun();
+  G.today.day=G.day;G.ledger.push(G.today);if(G.ledger.length>14)G.ledger.shift();G.today=newLedger();G.day=nd;addRep(REP.day);genBlack();if((nd-1)%30===0)awardsRun();
   toast('📒 สิ้นสุดวันที่ '+(nd-1)+' — ดูสรุปได้ที่ "บัญชีรายวัน"');
  }
  // ซอมบี้เกิด
@@ -2221,7 +2297,7 @@ function drawLights(c,dk,time){
  for(const b of G.buildings){
   const cx=b.x+b.d.w/2,cy=b.y+b.d.h/2;
   if(b.d.shape==='fire')light(cx,cy,4.2+Math.sin(time*8)*.2,.95);
-  else if(b.d.shape==='shrine'||b.d.shape==='bus')light(cx,cy,1.8,.7);
+  else if(b.d.shape==='shrine'||b.d.shape==='bus'||b.d.secret)light(cx,cy,b.d.secret?3:1.8,.7);
   else if(b.d.u||b.d.shop||b.d.bed)light(cx,cy,b.d.w>1?2.8:2.1,.8);
  }
  for(const s of G.survivors)if(s.mode!=='bed'&&s.mode!=='down')light(s.x,s.y,1.6,.55);
@@ -2848,6 +2924,7 @@ function expEnd(win,why){
   if(rw.bp&&(first||Math.random()<.25)){G.bp++;txt+=' • 📐 พิมพ์เขียวลับ x1 (เพดานเลเวลสัตว์/หุ่นยนต์ +1)';}
   if(rw.leg&&(first||Math.random()<.15)&&mem.length){const best=mem.slice().sort((a,c)=>totAtk(c)-totAtk(a))[0];best.eq.w=Object.assign({},LEG);best.wUp=0;txt+=' • 🔫 '+best.name+' ได้ '+LEG.n;}
   G.dunDone[D.id]=(G.dunDone[D.id]||0)+1;
+  {const rpv=Math.round(rw.m/REP.dunDiv)*mu;addRep(rpv);txt+=' • ⭐ ชื่อเสียงฐาน +'+fmt(rpv);}
   toast('🏆 ภารกิจ "'+D.n+'" สำเร็จ! '+txt);
  }else{
   txt=why==='retreat'?'ปาร์ตี้ถอยทัพก่อนจบภารกิจ — ได้เฉพาะของที่เก็บระหว่างสู้':'ปาร์ตี้พ่ายแพ้ ผู้รอดชีวิตถูกช่วยกลับฐานในสภาพอ่อนแรง';
@@ -3350,7 +3427,7 @@ function doMove(){
  if(G.exp){toast('มีภารกิจดันเจี้ยนกำลังดำเนินอยู่ รอให้จบก่อน');return;}
  if(!confirm('ย้ายไป '+BIO[bid].n+'? อาคารทั้งหมดของฐานเดิมจะหายไป'))return;
  const carry=[...uiMove].map(sv).filter(s=>s&&(s.settled||s.gid)).slice(0,5);
- const keep={fame:Math.floor((G.fame||0)*.5),shopUp:G.shopUp||0,dex:G.dex,rare:G.rare,bp:G.bp,gstar:G.gstar,pity:G.pity,pulls:G.pulls,dunDone:G.dunDone,mat:G.mat,unlock:G.unlock,veh:G.veh,rp:G.rp,discovered:G.discovered};
+ const keep={rep:Math.floor((G.rep||0)*.5),fame:Math.floor((G.fame||0)*.5),shopUp:G.shopUp||0,dex:G.dex,rare:G.rare,bp:G.bp,gstar:G.gstar,pity:G.pity,pulls:G.pulls,dunDone:G.dunDone,mat:G.mat,unlock:G.unlock,veh:G.veh,rp:G.rp,discovered:G.discovered};
  const m=Math.max(1500,Math.floor(G.money*.25)),sc=Math.max(60,Math.floor(G.scrap*.3));
  const pets=G.pets,oldIds=carry.map(s=>s.id);
  G.biome=bid;const nb=bid;
@@ -3498,7 +3575,7 @@ function noCreditKill(z,tag){
  if(z.dead)return;z.dead=true;const t=ZT[z.type];
  blood(z.x,z.y,8,t.hum?'#b01018':'#6a1a7a');
  const d=G.dex[z.type]||(G.dex[z.type]={seen:1,kills:0});d.kills++;d.seen=1;
- const cr=ri(t.cr[0],t.cr[1])*.3,sc=Math.round(ri(t.sc[0],t.sc[1])*.5);G.money+=cr;G.scrap+=sc;G.today.kills++;
+ const cr=ri(t.cr[0],t.cr[1])*.3,sc=Math.round(ri(t.sc[0],t.sc[1])*.5);G.money+=cr;G.scrap+=sc;G.today.kills++;if(!t.minion)addRep(t.boss?REP.boss:REP.kill*.5);
  if(G.horde)G.horde.kills++;
 }
 function defenseTick(dt){
@@ -3595,7 +3672,7 @@ function refreshPanel(){
    '<div class="cc '+(tool&&tool.type==='erase'?'on':'')+'" onclick="setTool(tool&&tool.type===\'erase\'?null:{type:\'erase\'})">🧹 รื้อ</div>'+
     '<div class="cc '+(tool&&tool.type==='move'?'on':'')+'" onclick="setTool(tool&&tool.type===\'move\'?null:{type:\'move\',b:null})">🚚 ย้ายสิ่งก่อสร้าง</div>'+
    '<div class="cc" onclick="expandBase()">🗺️ ขยายอาณาเขต'+(function(){const e=EXPAND.find(x=>x.bs>G.BS);return e?' ('+G.BS+'→'+e.bs+' ฿'+fmt(e.m)+' 🔩'+e.s+' ⭐'+e.st+')':' (สูงสุด)';})()+'</div></div>';
-  h+='<div class="grid">'+DEFS.filter(d=>d.c===uiCat).map(d=>{
+  h+='<div class="grid">'+DEFS.filter(d=>d.c===uiCat&&(!d.secret||G.stars>=d.star)).map(d=>{
    const lock=d.star>G.stars,poor=G.money<d.cost||G.scrap<d.scrap;
    return '<div class="bc '+(lock?'lock':'')+(tool&&tool.type==='build'&&tool.id===d.id?' sel':'')+'" onclick="pickBuild('+d.id+')"><div class="ic">'+d.icon+'</div><div class="nm">'+d.n+'</div>'+
     '<div class="co '+(poor?'no':'')+'">฿'+fmt(d.cost)+' 🔩'+d.scrap+'</div><div class="co">'+(lock?'🔒 ต้อง '+d.star+' ⭐':d.w+'x'+d.h+' • '+d.app+' Appeal')+'</div></div>';}).join('')+'</div>';
@@ -3762,7 +3839,7 @@ function renderSettle(){
  h+='<div style="color:#ffe9a6;font-weight:700;margin-bottom:4px">'+s.name+' ประสงค์จะตั้งถิ่นฐานถาวรในฐานของเรา!</div>';
  if(L.length>1)h+='<div class="chips">'+L.map(x=>'<div class="cc '+(x.id===s.id?'on':'')+'" onclick="uiSetSid='+x.id+';uiSetH=0;renderSettle()">'+x.name+'</div>').join('')+'</div>';
  h+='<div class="det">'+rb(s.rar||'N')+' <b>'+s.name+(s.familyName?' '+s.familyName:'')+'</b> Lv.'+s.lvl+' '+JOBS30[s.jobId].ic+JOBS30[s.jobId].n+'<br>'+(gOf(s)==='F'?'♀ หญิง':'♂ ชาย')+' • '+pe.ic+' '+pe.n+' • 😊 พอใจ '+Math.round(s.sat)+'/100'+(s.title?'<br>🏷️ ฉายาเดิม: «'+s.title+'»':'')+'<br><span class="note">ภูมิหลัง: '+s.bg+'</span></div>';
- h+='<div class="note">'+(s.settledOnce?'เคยตั้งถิ่นฐานมาแล้ว — ฉายาเดิมยังอยู่ (ไม่รับของขวัญซ้ำ) • ':'เมื่ออนุมัติ: 🏷️ ได้ฉายาประจำตัว • 🎁 ของขวัญพิเศษให้ฐาน (เงินก้อนโต / ชื่อเสียงฐาน / ไอเทมใหม่ในร้านค้า) • +10 HP +1.5 ATK +1 DEF • ')+'🔒 จะไม่ย้ายหนีจากเมืองอีก • 🗺️ เลือกพาไปบุกเบิกเขตใหม่ได้</div>';
+ h+='<div class="note">'+(s.settledOnce?'เคยตั้งถิ่นฐานมาแล้ว — ฉายาเดิมยังอยู่ (ไม่รับของขวัญซ้ำ) • ':'เมื่ออนุมัติ: 🏷️ ได้ฉายาประจำตัว • 🎁 ของขวัญพิเศษให้ฐาน (เงินก้อนโต / Appeal ฐาน / ไอเทมใหม่ในร้านค้า) • +10 HP +1.5 ATK +1 DEF • ')+'🔒 จะไม่ย้ายหนีจากเมืองอีก • 🗺️ เลือกพาไปบุกเบิกเขตใหม่ได้</div>';
  h+='<div class="note" style="margin-top:6px"><b>เลือก "บ้านพักผู้รอดชีวิต" ที่ยังว่าง</b> (ช่องเจ้าบ้านว่าง)</div>';
  if(vac.length){
   h+=vac.map(b=>'<div class="hrow '+(b.uid===uiSetH?'on':'')+'" onclick="uiSetH='+b.uid+';renderSettle()"><div style="min-width:28px;font-size:18px">'+(b.uid===uiSetH?'✅':'⬜')+'</div><div style="flex:1"><b>🏠 '+houseName(b)+'</b><br><span class="note">ตำแหน่ง ('+b.x+','+b.y+') • 🏠 เจ้าบ้านว่าง • 💞 คู่หูร่วมบ้าน '+(b.mem[1]!=null?'มีแล้ว':'ว่าง')+' • 🔒 ทายาท ×2 (อนาคต)</span></div></div>').join('');
@@ -3780,9 +3857,9 @@ function declineSettle(){
 function settleGift(s){
  let k=Math.random(),kind=k<.4?'cash':k<.75?'fame':'shop';
  if(kind==='shop'&&(G.shopUp||0)>=3)kind='cash';
- if(kind==='cash'){const m=Math.round(700+G.day*45+rnd(0,500));G.money+=m;G.fame=(G.fame||0)+2;return '💰 เงินก้อนโต ฿'+fmt(m)+' + ชื่อเสียงฐาน +2';}
- if(kind==='fame'){const f=ri(6,9);G.fame=(G.fame||0)+f;return '🌟 คะแนนชื่อเสียงฐาน +'+f+' (Appeal เพิ่มขึ้น)';}
- G.shopUp=(G.shopUp||0)+1;G.fame=(G.fame||0)+2;return '🛍️ ปลดล็อกไอเทมใหม่ในร้านค้า (ระดับสินค้า +1) + ชื่อเสียงฐาน +2';
+ if(kind==='cash'){const m=Math.round(700+G.day*45+rnd(0,500));G.money+=m;G.fame=(G.fame||0)+2;return '💰 เงินก้อนโต ฿'+fmt(m)+' + Appeal ฐาน +2';}
+ if(kind==='fame'){const f=ri(6,9);G.fame=(G.fame||0)+f;return '🌟 Appeal ฐาน +'+f+' (ความดึงดูดเพิ่มขึ้น)';}
+ G.shopUp=(G.shopUp||0)+1;G.fame=(G.fame||0)+2;return '🛍️ ปลดล็อกไอเทมใหม่ในร้านค้า (ระดับสินค้า +1) + Appeal ฐาน +2';
 }
 function doSettle(){
  const s=sv(uiSetSid),b=bld(uiSetH);
@@ -3797,7 +3874,7 @@ function doSettle(){
  if(first){
   s.title=pick(TITLES[s.role.k]||['ผู้ตั้งหลักแหล่ง']);
   s.maxHp+=10;s.hp+=10;s.atk+=1.5;s.def+=1;
-  gt=settleGift(s);
+  gt=settleGift(s);addRep(REP.settle);
  }
  s.sat=Math.min(100,s.sat+5);
  for(let i=0;i<16;i++)G.parts.push({x:b.x+b.d.w/2+rnd(-.6,.6),y:b.y+b.d.h/2+rnd(-.6,.6),z:2,vx:rnd(-1,1),vy:rnd(-1,1),vz:rnd(6,14),life:1,col:'#ffd24a',sz:2.5,b:3});
@@ -3898,24 +3975,39 @@ function moveBuilding(b,x,y){
  return true;
 }
 
-const UPD_VER='2026-12-21-settle';
-const UPD_LIST=[
- ['🏠','ระบบตั้งถิ่นฐานถาวร','พอใจ ≥ 80 จะมีไอคอนบ้านสีทองเหนือหัว แตะเพื่ออนุมัติและเลือกบ้านพักที่ว่าง ได้ฉายาประจำตัว + ของขวัญพิเศษให้ฐาน'],
- ['🔒','ผู้ตั้งถิ่นฐานไม่ย้ายหนี','ตัวละครที่ตั้งถิ่นฐานแล้วจะไม่ออกจากเมือง และเลือกพาไปบุกเบิกเขตใหม่ใน กทม. ได้'],
- ['👪','บ้านพัก 4 ช่อง (เตรียมระบบครอบครัว)','เจ้าบ้าน + คู่หูร่วมบ้าน เปิดใช้แล้ว ช่องคู่สมรส/ทายาท 2 ช่องรอเปิดในอนาคต'],
- ['💞','ความผูกพัน & ความสัมพันธ์','ออกปาร์ตี้ ลุยดันเจี้ยน หรือพักใกล้กันจะสะสมความผูกพัน → คู่หู → คู่รัก ดูได้ในการ์ดตัวละคร'],
- ['🚚','ย้ายสิ่งก่อสร้างได้แล้ว','กด "🚚 ย้ายตำแหน่ง" ในการ์ดอาคาร หรือชิป "ย้ายสิ่งก่อสร้าง" ในแท็บก่อสร้าง (ค่าย้ายประมาณ 8%)'],
- ['📢','ดูรายการอัปเดตได้ตลอด','กดปุ่ม "📢 อัปเดต" ที่แถบด้านบน']
+/* ===== บันทึกอัปเดต (Changelog) — เพิ่มเวอร์ชันใหม่ไว้บนสุดของ UPD_LOG แล้วป๊อปอัปจะเด้งเองครั้งเดียวต่อเวอร์ชัน ===== */
+const UPD_LOG=[
+ {v:'1.0',d:'21 ธ.ค. 2026',t:'ระดับดาวฐานที่มั่นแบบเช็กลิสต์',items:[
+  ['🔖','ระบบเลขเวอร์ชัน','เริ่มนับที่ v1.0 • แก้บัค/ปรับเล็กน้อย = +0.0.1 (เช่น 1.0.1) • ระบบใหม่/ฟีเจอร์ใหม่ = +0.5 (เช่น 1.5, 2.0) • หลังอัปเดตให้รีเฟรชหน้าเบราว์เซอร์ (Ctrl+F5) เพื่อโหลดเวอร์ชันล่าสุด เซฟเกมเดิมยังอยู่'],
+  ['⭐','ระดับดาว 1★-5★ ต้องทำเงื่อนไขเอง','แตะ ⭐ บนแถบด้านบนเพื่อดูเช็กลิสต์ (ชื่อเสียง/สิ่งก่อสร้าง/คอมโบ/ผู้ตั้งถิ่นฐาน/ดันเจี้ยน) ครบแล้วกด "เลื่อนระดับดาว!" ดาวไม่เลื่อนอัตโนมัติอีกแล้ว'],
+  ['🏅','คะแนนชื่อเสียงฐาน (Reputation)','ได้จากดันเจี้ยน (ครั้งแรก x2), กำจัดซอมบี้/บอส, ผ่านไปแต่ละวัน, ผู้ตั้งถิ่นฐานครั้งแรก, คอมโบใหม่, งานประกาศรางวัล'],
+  ['🎁','รางวัลเลื่อนดาว','เงินทุน ฿1,500/4,000/10,000/30,000 • ขยายเขต 14/18/24 • ความจุคนเพิ่ม • 4★ ศาลหลักเมืองตำนาน • 5★ ย้ายเขตใหม่ (Multi-Region) + 🏅60'],
+  ['🔁','เซฟเก่าไม่เสียดาว','เซฟเดิมจะได้ดาวตามสูตรเก่า ไม่ต้องย้อนทำเงื่อนไข'],
+  ['🌟','เปลี่ยนชื่อ "Appeal ฐาน"','คะแนนเดิมที่เคยเรียกชื่อเสียงฐาน (จากของขวัญตั้งถิ่นฐาน) เปลี่ยนเป็น Appeal ฐาน เพื่อไม่สับสน']]},
+ {v:'0.9',d:'21 ธ.ค. 2026',t:'ตั้งถิ่นฐาน ครอบครัว และย้ายสิ่งก่อสร้าง',items:[
+  ['🏠','ระบบตั้งถิ่นฐานถาวร','พอใจ ≥ 80 จะมีไอคอนบ้านสีทองเหนือหัว แตะเพื่ออนุมัติและเลือกบ้านพักที่ว่าง ได้ฉายาประจำตัว + ของขวัญพิเศษให้ฐาน'],
+  ['🔒','ผู้ตั้งถิ่นฐานไม่ย้ายหนี','ตัวละครที่ตั้งถิ่นฐานแล้วจะไม่ออกจากเมือง และเลือกพาไปบุกเบิกเขตใหม่ใน กทม. ได้'],
+  ['👪','บ้านพัก 4 ช่อง (เตรียมระบบครอบครัว)','เจ้าบ้าน + คู่หูร่วมบ้าน เปิดใช้แล้ว ช่องคู่สมรส/ทายาท 2 ช่องรอเปิดในอนาคต'],
+  ['💞','ความผูกพัน & ความสัมพันธ์','ออกปาร์ตี้ ลุยดันเจี้ยน หรือพักใกล้กันจะสะสมความผูกพัน → คู่หู → คู่รัก ดูได้ในการ์ดตัวละคร'],
+  ['🚚','ย้ายสิ่งก่อสร้างได้แล้ว','กด "🚚 ย้ายตำแหน่ง" ในการ์ดอาคาร หรือชิป "ย้ายสิ่งก่อสร้าง" ในแท็บก่อสร้าง (ค่าย้ายประมาณ 8%)'],
+  ['📢','ดูรายการอัปเดตได้ตลอด','กดปุ่ม "📢 อัปเดต" ที่แถบด้านบน']]}
 ];
+const UPD_VER=UPD_LOG[0].v;
+/* กติกาเลขเวอร์ชัน: ฟีเจอร์/ระบบใหม่ → +0.5 (1.0→1.5→2.0) • แก้บัค/ปรับเล็ก → +0.0.1 (1.0→1.0.1) • แก้ UPD_LOG บนสุดทุกครั้งที่อัปเดต */
+function updSeen(){let s='';try{s=localStorage.getItem('bkkUpdSeen')||'';}catch(e){}return s;}
+function updBadge(){const cvv=$('cvVer');if(cvv)cvv.textContent='เวอร์ชัน v'+UPD_VER;const el=$('tUpd');if(el)el.innerHTML='📢 v'+UPD_VER+' อัปเดต'+(updSeen()===UPD_VER?'':' <span style="background:#e33;color:#fff;border-radius:8px;padding:0 5px;font-size:10px;font-weight:700">NEW</span>');}
 function showUpdates(force){
- let seen='';try{seen=localStorage.getItem('bkkUpdSeen')||'';}catch(e){}
- if(!force&&seen===UPD_VER)return;
- $('uc').innerHTML='<h2>📢 มีอะไรใหม่</h2><div class="note">อัปเดตล่าสุด: ระบบตั้งถิ่นฐาน ครอบครัว และย้ายสิ่งก่อสร้าง</div>'+
-  UPD_LIST.map(u=>'<div class="ui"><div class="ic">'+u[0]+'</div><div><b>'+u[1]+'</b><div class="note" style="margin:2px 0 0">'+u[2]+'</div></div></div>').join('')+
+ if(!force&&updSeen()===UPD_VER)return;
+ const seen=updSeen();
+ const ver=(u,i)=>'<div class="tier" style="display:flex;justify-content:space-between;align-items:center"><span>'+(i===0?'🆕 ':'')+'v'+u.v+' — '+u.t+'</span><span class="note" style="margin:0">'+u.d+(u.v===seen||i>0?'':'')+'</span></div>'+
+  u.items.map(x=>'<div class="ui"><div class="ic">'+x[0]+'</div><div><b>'+x[1]+'</b><div class="note" style="margin:2px 0 0">'+x[2]+'</div></div></div>').join('');
+ $('uc').innerHTML='<h2>📢 มีอะไรใหม่ — เวอร์ชัน v'+UPD_VER+'</h2><div class="note">ล่าสุด: '+UPD_LOG[0].t+' • ถ้าเพิ่งมีอัปเดต ให้รีเฟรชหน้า (Ctrl+F5) • ดูประวัติย้อนหลังด้านล่าง</div>'+
+  UPD_LOG.map((u,i)=>i===0?ver(u,i):'<details style="margin-top:6px"><summary style="cursor:pointer;color:#ffd27a;font-weight:700">v'+u.v+' — '+u.t+' <span class="note">('+u.d+')</span></summary>'+ver(u,i)+'</details>').join('')+
   '<div style="text-align:right;margin-top:8px"><button class="btn" style="background:var(--ac);color:#201400" onclick="closeUpdates()">เข้าใจแล้ว ลุยเลย!</button></div>';
  $('uwin').style.display='flex';
 }
-function closeUpdates(){$('uwin').style.display='none';try{localStorage.setItem('bkkUpdSeen',UPD_VER);}catch(e){}}
+setTimeout(()=>{try{updBadge();}catch(e){}},0);
+function closeUpdates(){$('uwin').style.display='none';try{localStorage.setItem('bkkUpdSeen',UPD_VER);}catch(e){}updBadge();}
 function selS(id){const s=sv(id);if(!s)return;sel={t:'s',o:s};centerOn(s.x,s.y);renderCard();}
 const MODEN={idle:'ว่าง',wander:'เดินเล่น',goto:'กำลังไปใช้บริการ',use:'ใช้บริการ',bed:'พักฟื้น',camp:'พักกลางลาน',hunt:'ล่าซอมบี้',return:'กลับฐาน',arrive:'เข้าร่วมฐาน',leave:'ย้ายออก',rescue:'วิ่งไปช่วยเพื่อน',carry:'แบกเพื่อน',down:'หมดสติ',carried:'ถูกหามส่ง',patrol:'พร้อมออกลาดตระเวน',muster:'รวมพลที่ประตู',expgo:'ออกเดินทางสู่ดันเจี้ยน',petcare:'พาสัตว์เลี้ยงไปกิน/ชาร์จ 🐾',expedition:'ลุยดันเจี้ยน 🗡️'};
 function renderCard(){
@@ -4065,7 +4157,7 @@ function updTop(){
  $('tMoney').textContent='💰 '+fmt(G.money);$('tScrap').textContent='🔩 '+fmt(G.scrap)+(G.rare?' ⚙️'+G.rare:'')+(G.bp?' 📐'+G.bp:'');
  const bf=fb('atk')||fb('luck')||fb('exp')||fb('def')||fb('spd')?1:0;$('tBuff').style.display=(G.buff&&G.min<G.buff.until)?'':'none';if(G.buff)$('tBuff').textContent=G.buff.ic+' '+G.buff.n;
  $('tPop').textContent='👥 '+G.survivors.length+'/'+popCap();
- $('tStar').textContent='⭐'.repeat(G.stars)+'☆'.repeat(5-G.stars);
+ rankTick();$('tStar').textContent='⭐'.repeat(G.stars)+'☆'.repeat(5-G.stars)+(rankOK?' ⬆️':'');$('tStar').title='ชื่อเสียงฐาน '+fmt(G.rep||0)+' แต้ม • แตะเพื่อดูเงื่อนไขเลื่อนดาว';
  const h=Math.floor(hour()),m=Math.floor((hour()-h)*60);
  const ic=isNight()?'🌙':(hour()<7||hour()>=17.5)?'🌇':'☀️';
  $('tTime').textContent=ic+' วันที่ '+G.day+' '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
@@ -4162,7 +4254,7 @@ window.addEventListener('resize',resize);
 /* ============ บันทึก/โหลด ============ */
 function save(manual){
  try{
-  const o={v:2,fame:G.fame||0,shopUp:G.shopUp||0,medals:G.medals,hall:G.hall,tut:G.tut,awN:G.awN,biome:G.biome,mat:G.mat,unlock:G.unlock,veh:G.veh,hordeDay:G.hordeDay,wx:G.wx,gate:G.gate,pity:G.pity,pulls:G.pulls,gstar:G.gstar,pets:G.pets.map(p=>{const c=Object.assign({},p);delete c.tr;delete c.spot;return c;}),petId:G.petId,autoFeed:G.autoFeed,dex:G.dex,rare:G.rare,bp:G.bp,festMonth:G.festMonth,buff:G.buff,dunDone:G.dunDone,money:G.money,scrap:G.scrap,min:G.min,day:G.day,BS:G.BS,rp:G.rp,discovered:G.discovered,ledger:G.ledger,today:G.today,bid:G.bid,sid:G.sid,t:G.t,paths:Object.keys(G.paths),bossDay:G.bossDay,
+  const o={v:2,rank:G.rank,rep:G.rep||0,fame:G.fame||0,shopUp:G.shopUp||0,medals:G.medals,hall:G.hall,tut:G.tut,awN:G.awN,biome:G.biome,mat:G.mat,unlock:G.unlock,veh:G.veh,hordeDay:G.hordeDay,wx:G.wx,gate:G.gate,pity:G.pity,pulls:G.pulls,gstar:G.gstar,pets:G.pets.map(p=>{const c=Object.assign({},p);delete c.tr;delete c.spot;return c;}),petId:G.petId,autoFeed:G.autoFeed,dex:G.dex,rare:G.rare,bp:G.bp,festMonth:G.festMonth,buff:G.buff,dunDone:G.dunDone,money:G.money,scrap:G.scrap,min:G.min,day:G.day,BS:G.BS,rp:G.rp,discovered:G.discovered,ledger:G.ledger,today:G.today,bid:G.bid,sid:G.sid,t:G.t,paths:Object.keys(G.paths),bossDay:G.bossDay,
    buildings:G.buildings.map(b=>({id:b.d.id,x:b.x,y:b.y,uid:b.uid,res:b.resident,mem:b.mem||undefined,fg:b.free?1:0})),
    survivors:G.survivors.map(s=>{const c={};for(const k in s){if(['path','tb','rt','carry','bed','bubble','claimedBy','carriedBy','tz','remove','party','ico','talk','escort','cb','bf','sup','shd'].includes(k))continue;c[k]=s[k];}return c;})};
   localStorage.setItem('bkkOutpost1',JSON.stringify(o));if(manual)toast('💾 บันทึกเกมแล้ว');
@@ -4183,7 +4275,9 @@ function loadRaw(raw){
   G.pity=o.pity||0;G.pulls=o.pulls||0;G.gstar=o.gstar||{};G.biome=BIO[o.biome]?o.biome:'home';G.mat=o.mat||{};G.unlock=o.unlock||{};G.veh=o.veh||[];G.hordeDay=o.hordeDay||0;G.wx=o.wx||null;G.gate={hp:o.gate?o.gate.hp:gateMax(),max:gateMax()};genProps();G.dex=o.dex||{};G.rare=o.rare||0;G.bp=o.bp||0;G.festMonth=o.festMonth||0;G.buff=o.buff||null;G.dunDone=o.dunDone||{};G.petId=o.petId||1;G.autoFeed=!!o.autoFeed;
   G.pets=(o.pets||[]).map(p=>Object.assign(p,{tr:[],spot:null,moving:false,x:GX+.5,y:RC.y1-2,muz:0}));
   G.medals=o.medals||0;G.hall=o.hall||{};G.tut=o.tut||{step:99};G.awN=o.awN||0;
-  G.fame=o.fame||0;G.shopUp=o.shopUp||0;fixHomes();recalc();centerOn(GX,GX);return true;
+  G.fame=o.fame||0;G.shopUp=o.shopUp||0;G.rank=o.rank||1;G.rep=o.rep||0;fixHomes();recalc();
+   if(o.rank==null){G.rank=legacyStars(G.score);const fl=[0,0,500,2000,6000,15000][G.rank]||0;G.rep=Math.max(G.rep,fl);recalc();}
+   G.rankReady=G.rank;centerOn(GX,GX);return true;
  }catch(e){return false;}
 }
 
@@ -4234,7 +4328,7 @@ function toggleFull(){
  const cv=document.getElementById('cover'),play=document.getElementById('cvPlay'),nw=document.getElementById('cvNew');
  let has=false;try{has=!!localStorage.getItem('bkkOutpost1');}catch(e){}
  if(has){play.textContent='▶ เล่นต่อ';nw.style.display='';}
- function go(){SFX.unlock();coverOn=false;setTimeout(showUpdates,700);cv.classList.add('out');setTimeout(()=>cv.remove(),600);lastTs=performance.now();
+ function go(){SFX.unlock();coverOn=false;updBadge();setTimeout(showUpdates,700);cv.classList.add('out');setTimeout(()=>cv.remove(),600);lastTs=performance.now();
   setTimeout(()=>toast(has?'🏙️ ยินดีต้อนรับกลับสู่ Bangkok Last Haven':'🏙️ ยินดีต้อนรับสู่ Bangkok Last Haven! แตะ "🔨 ก่อสร้าง" เพื่อเริ่มสร้างฐาน'),500);}
  play.onclick=go;
  nw.onclick=()=>{if(confirm('เริ่มเกมใหม่? ความคืบหน้าเดิมจะถูกลบ')){newGame();save(false);zoom=Math.min(1,Math.max(.6,W/950));centerOn(GX,GX);updTop();refreshPanel();has=false;go();}};
