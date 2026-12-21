@@ -2,6 +2,9 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bangkok Last Haven: ที่หลบภัยสุดท้ายแห่งบางกอก</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
@@ -60,6 +63,8 @@ th:first-child,td:first-child{text-align:left}
 th{color:var(--ac)}
 #card{position:fixed;left:7px;top:70px;width:min(290px,calc(100vw - 14px));background:#141826f0;border:2px solid var(--ac);border-radius:12px;padding:8px 10px;z-index:4;display:none;font-size:12.5px;touch-action:pan-y;max-height:calc(100vh - 190px);overflow:auto}
 #card h3{margin:0 0 4px;font-size:15px}
+.pv{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:linear-gradient(#1c2438,#0e121c);border:1px solid var(--bd);border-radius:9px;margin:5px 0;padding:4px 6px}
+.pv canvas{flex:none;display:block}.pvt{font-size:12px;line-height:1.55;min-width:0}.pvsel{display:flex;gap:8px;align-items:center}
 #card .x{position:absolute;right:8px;top:4px;cursor:pointer;font-size:18px}
 .st{display:grid;grid-template-columns:1fr 1fr;gap:1px 10px;margin-top:4px}
 .st span b{color:var(--ac)}
@@ -2057,6 +2062,145 @@ function resize(){
  cv.width=Math.floor(W*dpr);cv.height=Math.floor(H*dpr);lc.width=cv.width;lc.height=cv.height;
 }
 
+/* ============ ระบบแสดงผลอาวุธในมือ + ชุดแต่งกายตามอาชีพ (วาดด้วย Canvas ล้วน) ============ */
+const WSPEC={fist:{l:2},bat:{l:9},plank:{l:8},knife:{l:8},sword:{l:12},lsword:{l:12,tr:'#ff9a5a'},tsword:{l:13,tr:'#ff4adf'},hammer:{l:12},axe:{l:10},club:{l:8},
+ pistol:{g:1,ml:5.5,fl:'#ffe66a'},smg:{g:1,ml:8.5,fl:'#ffe66a'},shotgun:{g:1,ml:10.5,fl:'#ffb84a',big:1},rifle:{g:1,ml:11.5,fl:'#ffe66a'},sniper:{g:1,ml:14,fl:'#fff2a0',big:1},
+ minigun:{g:1,ml:10.5,fl:'#ffcf4a'},launcher:{g:1,ml:8.5,fl:'#ff8a3a',big:1},plasma:{g:1,ml:10,fl:'#5ad0ff',big:1},rail:{g:1,ml:12.5,fl:'#a58aff',big:1},xbow:{g:1,ml:7,arrow:1},bow:{g:1,ml:5,arrow:1}};
+function wKind(w){
+ if(!w)return 'fist';const n=w.n||'';
+ if(/ธนู/.test(n))return 'bow';if(/หน้าไม้/.test(n))return 'xbow';
+ if(/ไม้เบสบอล/.test(n))return 'bat';if(/ไม้หน้าสาม/.test(n))return 'plank';
+ if(/เลเซอร์/.test(n))return 'lsword';if(/ไทแรนท์/.test(n))return 'tsword';if(/ดาบ/.test(n))return 'sword';
+ if(/มีด/.test(n))return 'knife';if(/ค้อน/.test(n))return 'hammer';
+ if(/มินิกัน/.test(n))return 'minigun';if(/ปืนพก/.test(n))return 'pistol';if(/ลูกซอง/.test(n))return 'shotgun';
+ if(/MP5|กลมือ/.test(n))return 'smg';if(/สไนเปอร์/.test(n))return 'sniper';if(/ยิงระเบิด/.test(n))return 'launcher';
+ if(/พลาสมา/.test(n))return 'plasma';if(/เรลกัน/.test(n))return 'rail';if(/ไรเฟิล|M4/.test(n))return 'rifle';
+ if(w.axe)return 'axe';if(w.gun&&!w.n)return 'pistol';if(w.gun)return 'rifle';return 'club';
+}
+function meleeSprite(Q,k,sk){
+ if(k==='fist'){Q(-.6,-1.4,2.2,2.2,sk);return;}
+ if(k==='bat'){Q(0,-3,1,3,'#8a5a2a');Q(-.4,-9,1.8,6,'#d9a566');Q(-.4,-9,1.8,1,'#b07a3a');Q(.9,-8,.5,5,'#f0c88a');}
+ else if(k==='plank'){Q(-.3,-8,2.2,8,'#a98558');Q(.1,-7,.6,.6,'#ddd');Q(.1,-4,.6,.6,'#ddd');Q(1.4,-8,.5,8,'#7a5a38');}
+ else if(k==='knife'){Q(0,-2,1.1,2.2,'#4a3a2a');Q(-.5,-2.6,2.1,.7,'#999');Q(0,-7.6,1.1,5,'#e8eef2');Q(.8,-7.6,.3,5,'#9fb0c0');Q(.2,-8.4,.7,1,'#fff');}
+ else if(k==='sword'){Q(0,-2,1,2.4,'#6b3a1f');Q(-1.3,-3.2,3.6,.9,'#d9a22a');Q(-.2,-12,1.6,8.8,'#dfe6ee');Q(1,-12,.5,8.8,'#9fb0c0');Q(.2,-12.8,.9,1,'#fff');}
+ else if(k==='lsword'){c_glow(Q,'#ff6a3a');Q(0,-2,1,2.4,'#444');Q(-1.3,-3.2,3.6,.9,'#8a8f98');Q(-.2,-12,1.6,8.8,'#ff7a3a');Q(.3,-12,.6,8.8,'#ffe0b0');}
+ else if(k==='tsword'){c_glow(Q,'#ff4adf');Q(0,-2,1.2,2.6,'#2a1030');Q(-1.8,-3.4,4.6,1,'#7a1f5a');Q(-.5,-13,2.4,9.6,'#5a1a6a');Q(1.2,-13,.7,9.6,'#ff4adf');Q(.3,-14,1.2,1.2,'#ffc0f4');}
+ else if(k==='hammer'){Q(0,-9,1.2,9,'#6b4a2a');Q(-2.2,-12.5,5.6,3.6,'#7a828c');Q(-2.2,-12.5,5.6,.9,'#c0c8d0');Q(-2.2,-9.6,5.6,.6,'#4a525c');}
+ else if(k==='axe'){Q(0,-10,1.2,10,'#6b4a2a');Q(1.2,-10,3.2,3.4,'#b9bec7');Q(3.6,-10,.8,3.4,'#e8eef2');}
+ else{Q(0,-3,1,3,'#6b4a2a');Q(-.3,-8,1.8,5,'#8a8f98');}
+ Q(-.6,-1,2.2,2.2,sk);
+}
+function c_glow(Q,col){Q(-1,-13,3.8,11,col+'55');}
+function gunSprite(Q,k,sw){
+ if(k==='pistol'){Q(0,-2,5,1.8,'#2a2a2a');Q(.2,-.4,1.5,2.4,'#1a1a1a');Q(2,-2,3,.5,'#777');Q(4.8,-1.6,.7,.6,'#000');}
+ else if(k==='smg'){Q(-2,-1.8,2,.9,'#444');Q(0,-2,7.5,2,'#2a2a2a');Q(2,0,1.3,2.8,'#1a1a1a');Q(7.5,-1.6,1,.9,'#555');Q(1,-2.7,2,.7,'#666');}
+ else if(k==='shotgun'){Q(-2,-1.6,6,1.6,'#7a5230');Q(3,-2.5,7.5,1,'#555');Q(3,-1.3,7.5,.9,'#444');Q(4,-.2,2.4,1,'#7a5230');}
+ else if(k==='rifle'){Q(-3.2,-1.6,3,1.7,'#3a3a3a');Q(-1,-2,8,2,'#2a2e2a');Q(7,-1.7,4.5,.9,'#555');Q(2,0,1.4,2.8,'#1a1a1a');Q(1,-3,2.4,.9,'#777');Q(11,-2,.6,1.4,'#333');}
+ else if(k==='sniper'){Q(-3.4,-1.8,3.4,2,'#4a3a2a');Q(-1,-1.9,10,1.5,'#2f3a2a');Q(9,-1.6,5,.8,'#444');Q(1.5,-3.6,4.6,1.4,'#111');Q(1.5,-3.2,.7,.7,'#6af');Q(5.4,-3.2,.7,.7,'#6af');Q(1,0,1,2,'#333');}
+ else if(k==='minigun'){const a=Math.floor(sw*8)%2;Q(-2,-3,3,4.2,'#3a3a3a');Q(1,-3.2,9.5,3.6,'#555');for(let i=0;i<5;i++)Q(1.5+i*1.8,-3.2,.9,3.6,(i+a)%2?'#888':'#333');Q(-1,1,2.2,2.2,'#2a2a2a');}
+ else if(k==='launcher'){Q(-2.4,-3.4,3,3.4,'#3a4a2a');Q(0,-3.2,8.5,3,'#4a5a3a');Q(8,-3.6,1,3.8,'#2a2a2a');Q(2,-4.4,2,1.2,'#999');Q(1,0,1.4,2.4,'#222');}
+ else if(k==='plasma'){Q(-2,-3.6,3.2,4.4,'#2a3a5a');Q(1,-3.2,9,3.2,'#3a4a7a');Q(3,-2.6,1.2,2,'#5ad0ff');Q(5.4,-2.6,1.2,2,'#5ad0ff');Q(7.8,-2.6,1.2,2,'#5ad0ff');Q(9.4,-3.6,.9,4,'#8ae6ff');Q(0,.2,1.6,2.2,'#222');}
+ else if(k==='rail'){Q(-3,-1.8,3,1.8,'#2a2a3a');Q(-1,-2.2,13.5,1.8,'#2f2f44');Q(1,-3,11,.7,'#7a8aff');Q(1,-.4,11,.7,'#7a8aff');Q(5,-2.8,1.6,3,'#a58aff');Q(0,0,1.4,2.4,'#222');}
+ else if(k==='xbow'){Q(-1,-1.1,8,1.4,'#6b4a2a');Q(0,-1.7,6.5,.5,'#ddd');Q(5.6,-5.2,1,8.2,'#4a3a2a');Q(6.4,-5,.4,7.8,'#ccc');Q(1,.2,1,2,'#3a2a1a');}
+ else if(k==='bow'){Q(3,-6,.9,2,'#6b4a2a');Q(4,-4.4,.9,6.6,'#6b4a2a');Q(3,2,.9,2,'#6b4a2a');Q(3.3,-5.8,.35,10,'#ddd');}
+ else{Q(0,-2,5,1.8,'#2a2a2a');Q(.2,-.4,1.5,2.4,'#1a1a1a');}
+}
+function drawWeapon(c,p,o,bob,sk,sh){
+ const w=o.weapon;if(!w&&o.rifle)return;
+ const k=wKind(w),S=WSPEC[k],f=o.f||1,sw=o.swing||0;
+ const Q=(x,y,ww,hh,col)=>{c.fillStyle=col;c.fillRect(x*p,y*p,ww*p,hh*p);};
+ c.save();
+ if(S.g){
+  c.translate((f*2-(sw>.6?f*1.2:0))*p,-7*p-bob*p);c.scale(f,1);
+  Q(-4,-1.2,4.5,1.6,sh);Q(.2,-1.2,2.2,1.6,sk);
+  gunSprite(Q,k,sw);
+  if(o.muz>0){
+   if(S.arrow)Q(S.ml,-1.2,5,.6,'#e8e0c0');
+   else{const z=S.big?1.5:1;Q(S.ml,-3*z+.5,3*z,4*z,S.fl);Q(S.ml+.5,-1.5,1.6*z,1.6,'#fff');}
+  }
+  c.restore();return;
+ }
+ c.translate(f*4*p,-7*p-bob*p);
+ const ang=sw>0?f*(-1.4+(1-sw)*2.8):f*.35;
+ if(sw>0&&k!=='fist'){
+  c.strokeStyle=S.tr||'#ffffff';c.globalAlpha=.5*sw;c.lineWidth=Math.max(1,1.5*p);
+  c.beginPath();c.arc(0,0,S.l*p*.9,-Math.PI/2-f*1.4,-Math.PI/2+ang,f<0);c.stroke();c.globalAlpha=1;
+ }
+ c.rotate(ang);meleeSprite(Q,k,sk);
+ c.restore();
+}
+/* ชุด/เครื่องประดับตามอาชีพ: [x,y,w,h,สี,กลับด้านตามทิศ(หลัง=ซ้ายเมื่อหันขวา),กะพริบ] */
+const JLOOK={
+ 2:{h:[[-6,-17,12,1,'#b8a864'],[-4,-20,8,3,'#8a7a3a'],[-4,-18,8,1,'#c43a2a']],b:[[-2,-9,4,2,'#c43a2a'],[-6,-10,3,6,'#6b5a2a',1],[-6,-10,3,1,'#8a7a3a',1],[-6,-5,3,1,'#4a3a1a',1]]},
+ 3:{h:[[-5,-18,10,3,'#ff7a1f'],[-4,-19,8,1,'#ff7a1f'],[-1,-18,2,2,'#fff'],[-.5,-18,1,2,'#d22']],b:[[-3,-8,6,1,'#e8ff5a'],[-3,-6,6,1,'#e8ff5a'],[-4,-9,1,5,'#c8661a'],[3,-9,1,5,'#c8661a']]},
+ 4:{h:[[-5,-18,10,3,'#ffd21f'],[-4,-19,8,1,'#ffd21f'],[-1,-20,2,1,'#e0aa00'],[-5,-16,10,.8,'#c89a00']],b:[[-2,-9,1,5,'#3a5a8a'],[1,-9,1,5,'#3a5a8a'],[-3,-5,6,1,'#5a3a1a'],[3,-7,1,2,'#cfd3d8',1]]},
+ 5:{h:[[-4,-19,8,3,'#fff'],[-5,-22,10,3,'#fff'],[-3,-23,6,1,'#eee'],[-5,-17,10,1,'#ddd']],b:[[-2,-8,4,5,'#c94a3a'],[-1,-6,2,1,'#e87a6a'],[-2,-9,4,1,'#c94a3a']]},
+ 6:{h:[[-5,-17,10,2,'#1a2236'],[-4,-19,8,2,'#243050'],[1,-15,6,1,'#0e1320',1],[-1,-18,2,1,'#ffd24a']],b:[[1,-8,1,1,'#ffd24a',1],[-3,-5,6,1,'#111'],[-4,-9,1,2,'#8a95a8'],[3,-9,1,2,'#8a95a8']]},
+ 7:{h:[[-5,-18,10,3,'#4e5d3a'],[-4,-19,8,1,'#5b6b45'],[-5,-16,10,.8,'#33402a'],[-2,-18,2,1,'#6a7a4a']],b:[[-2,-8,2,1,'#3a4a2a'],[1,-7,2,1,'#6a7a4a'],[-3,-6,2,1,'#2f3b22'],[0,-9,2,1,'#2f3b22'],[-3,-8,6,1,'#33402a']]},
+ 8:{h:[[-5,-18,10,3,'#556b3a'],[-6,-16,2,3,'#3a4a2a'],[4,-16,2,3,'#6a7a4a'],[-3,-19,3,1,'#3a4a2a'],[1,-19,3,1,'#6a7a4a']],b:[[-4,-9,8,2,'#3a4a2a'],[-3,-7,2,1,'#6a7a4a'],[1,-6,2,1,'#2f3b22'],[-5,-8,1,3,'#556b3a'],[4,-8,1,3,'#556b3a']]},
+ 9:{h:[[-5,-18,10,4,'#1f2a44'],[-4,-14,8,2,'#7ab8e8'],[-5,-14,1,2,'#15203a'],[4,-14,1,2,'#15203a']],b:[[-3,-9,6,4,'#2a3a5a'],[-1,-8,2,1,'#ffd24a'],[-3,-5,6,1,'#111']]},
+ 10:{h:[[-4,-18,8,2,'#3aa6a0'],[-4,-12,8,2,'#bfe8e8']],hF:[[-4,-18,8,3,'#fff'],[-1,-17,2,1,'#d22'],[-.5,-18,1,3,'#d22']],b:[[-4,-9,1,6,'#fff'],[3,-9,1,6,'#fff'],[-1,-7,3,1,'#d22'],[0,-8,1,3,'#d22'],[-2,-9,1,3,'#333']]},
+ 11:{h:[[-5,-18,10,3,'#8a6a3a'],[-4,-17,3,2,'#5ad0ff'],[1,-17,3,2,'#5ad0ff'],[-4,-17,3,.5,'#fff']],b:[[-3,-9,2,1,'#5a3a1a'],[-2,-8,2,1,'#5a3a1a'],[-1,-7,2,1,'#5a3a1a'],[-3,-5,6,1,'#5a3a1a'],[2,-7,2,2,'#c9a04a'],[-3,-7,2,2,'#c9a04a']]},
+ 12:{h:[[-4,-14,8,1,'#d22'],[-6,-14,2,2,'#d22',1],[-7,-13,1,2,'#b11',1]],b:[[-6,-9,2,2,'#d22'],[4,-9,2,2,'#d22'],[-3,-9,6,1,'#7a1a14'],[-6,-8,1,1,'#fff']]},
+ 13:{h:[[-6,-17,12,1,'#3a2a18'],[-4,-20,8,3,'#5a4a32'],[-4,-18,8,1,'#c9a04a']],b:[[-4,-9,8,3,'#6a5a3a'],[-3,-6,6,1,'#4a3a22'],[-3,-9,1,5,'#c9a04a'],[0,-8,1,1,'#ddd'],[1,-6,1,1,'#ddd']]},
+ 14:{h:[[-4,-18,2,2,'#7affb0',0,1],[0,-19,2,3,'#7affb0'],[3,-18,2,2,'#7affb0',0,1],[-4,-13,8,2,'#2a2a2a'],[-3,-13,2,1,'#8aff8a'],[1,-13,2,1,'#8aff8a']],b:[[-4,-9,1,6,'#fff'],[3,-9,1,6,'#fff'],[4,-5,2,2,'#7aff7a',1]]},
+ 15:{h:[[-5,-17,10,2,'#6b4a2a'],[-3,-19,6,2,'#6b4a2a'],[-5,-21,1,4,'#e8e0a0',1]],b:[[-6,-13,2,7,'#5a3a1a',1],[-6,-14,2,1,'#ddd',1],[-3,-9,6,3,'#7a5a3a'],[-3,-6,6,1,'#4a3a22']]},
+ 16:{h:[[-5,-18,10,3,'#2a3a2a'],[-4,-16,8,3,'#1a1a1a'],[-3,-14,2,1,'#4aff7a'],[1,-14,2,1,'#4aff7a'],[-1,-19,2,1,'#4a5a4a']],b:[[-3,-9,6,3,'#1a2a1a'],[-3,-8,2,2,'#3a4a3a'],[1,-8,2,2,'#3a4a3a'],[-3,-5,6,1,'#111']]},
+ 17:{h:[[-5,-18,10,8,'#6a7588'],[-4,-14,8,1,'#111'],[-1,-20,2,2,'#c0392b'],[-5,-18,10,1,'#8a95a8']],b:[[-6,-10,3,3,'#8a95a8'],[3,-10,3,3,'#8a95a8'],[-3,-9,6,5,'#5a6578'],[-2,-8,1,1,'#aab',0],[1,-8,1,1,'#aab']]},
+ 18:{h:[[-5,-18,10,3,'#1a1a28'],[-5,-15,1,5,'#1a1a28'],[4,-15,1,5,'#1a1a28'],[-4,-12,8,3,'#14141c']],b:[[-5,-9,2,8,'#14141c',1],[-3,-9,6,1,'#2a2a40'],[3,-6,1,3,'#999']]},
+ 19:{h:[[-5,-18,10,3,'#2a4a8a'],[-4,-14,8,2,'#3ad0ff'],[2,-22,1,4,'#aaa'],[1,-23,3,1,'#3ad0ff',0,1]],b:[[-2,-8,1,4,'#3ad0ff'],[1,-8,1,4,'#3ad0ff'],[-1,-7,2,2,'#7affff'],[-6,-10,3,5,'#3a4a5a',1]]},
+ 20:{h:[[-4,-18,8,3,'#8ad0e8'],[-1,-19,2,1,'#fff'],[-4,-12,8,3,'#dff']],b:[[-4,-9,1,6,'#fff'],[3,-9,1,6,'#fff'],[-1,-9,2,2,'#2a9d8f'],[-2,-8,1,3,'#333'],[1,-6,1,1,'#ffd24a']]},
+ 21:{h:[[-5,-18,10,2,'#2a1010'],[-4,-20,8,2,'#7a1f1f'],[-1,-19,2,1,'#ffd24a']],b:[[-5,-10,3,1,'#ffd24a'],[2,-10,3,1,'#ffd24a'],[-2,-8,1,1,'#ffd24a'],[0,-8,1,1,'#d22'],[-3,-6,6,1,'#ffd24a'],[-5,-10,2,9,'#7a1f1f',1]]},
+ 22:{h:[[-4,-18,2,2,'#ff6a1f',0,1],[-1,-20,2,4,'#ffa21f'],[2,-18,2,2,'#ff6a1f',0,1],[-3,-12,6,3,'#3a3a3a'],[-1,-11,2,2,'#888']],b:[[-6,-10,3,6,'#b03a1e',1],[-6,-10,3,1,'#ddd',1],[-3,-5,6,1,'#222']]},
+ 23:{h:[[-5,-18,10,4,'#4a2a5a'],[-6,-21,2,4,'#e8e0d0'],[4,-21,2,4,'#e8e0d0'],[-2,-14,1,1,'#f33'],[1,-14,1,1,'#f33']],b:[[-4,-9,8,3,'#4a2a5a'],[-1,-8,2,2,'#ffd24a'],[-6,-11,1,6,'#6b4a2a',1]]},
+ 24:{h:[[-6,-17,12,1,'#1a1a22'],[-4,-20,8,3,'#2a2640'],[-4,-18,8,1,'#ffd24a'],[-4,-14,8,2,'#111'],[-3,-14,1,1,'#fff']],b:[[0,-9,1,4,'#c0392b'],[-2,-9,4,1,'#ffd24a'],[-3,-9,1,2,'#eee'],[2,-9,1,2,'#eee'],[3,-5,2,2,'#2a8a3a',1]]},
+ 25:{h:[[-5,-18,10,6,'#6a7d8a'],[-4,-14,8,1,'#f33'],[-3,-12,6,1,'#445'],[-1,-20,2,2,'#4a5a68']],b:[[-6,-9,2,5,'#8a9aa8'],[4,-9,2,5,'#8a9aa8'],[-3,-9,6,5,'#4a5a68'],[-1,-7,2,2,'#ff5a3a',0,1]]},
+ 26:{h:[[-5,-18,10,6,'#14141c'],[-3,-14,6,4,'#e8e8e0'],[-2,-13,1,2,'#111'],[1,-13,1,2,'#111'],[-2,-10,4,1,'#111'],[-1,-18,2,1,'#a64aff',0,1]],b:[[-4,-9,8,7,'#14141c'],[-4,-3,1,2,'#14141c'],[0,-3,2,2,'#14141c'],[3,-3,1,2,'#14141c']]},
+ 27:{h:[[-5,-18,10,4,'#5a2aca'],[-4,-14,8,2,'#c88aff'],[-1,-21,2,3,'#ffe84a',0,1]],b:[[-3,-8,6,1,'#c88aff'],[-1,-9,1,5,'#c88aff'],[-6,-10,2,2,'#ffe84a',0,1],[4,-10,2,2,'#ffe84a']]},
+ 28:{h:[[-4,-18,8,2,'#ffd24a'],[-4,-20,2,2,'#ffd24a'],[-1,-21,2,3,'#ffd24a'],[2,-20,2,2,'#ffd24a'],[-1,-19,2,1,'#d22']],b:[[-3,-9,6,1,'#ffd24a'],[-6,-10,3,9,'#9a1f2f',1],[-6,-10,3,1,'#fff',1],[-3,-5,6,1,'#ffd24a']]},
+ 29:{h:[[-4,-22,8,5,'#1a1a1a'],[-6,-17,12,1,'#1a1a1a'],[-4,-18,8,1,'#ffd24a'],[1,-14,2,2,'#ffd24a',1]],b:[[-3,-9,6,1,'#ffd24a'],[-1,-8,2,2,'#8affff'],[-2,-5,4,1,'#ffd24a'],[3,-5,2,2,'#c0a030',1]]},
+ 30:{h:[[-5,-18,10,3,'#ffd24a'],[-7,-19,2,3,'#fff'],[5,-19,2,3,'#fff'],[-4,-14,8,2,'#d22']],b:[[-6,-10,3,9,'#d22',1],[-1,-8,2,2,'#ffd24a'],[-3,-9,6,1,'#ffd24a']]},
+ 31:{h:[[-4,-18,8,3,'#e8487a'],[-1,-20,2,2,'#fff'],[-4,-16,8,1,'#b02a58']],b:[[-4,-7,4,3,'#c97a3a'],[-3,-6,1,1,'#222'],[0,-8,6,1,'#6b3a1f',1],[-3,-9,1,4,'#333']]},
+ 32:{h:[[-4,-18,8,1,'#4aa8d8'],[-4,-14,3,2,'#bde'],[1,-14,3,2,'#bde'],[-1,-14,2,1,'#333']],b:[[-3,-9,6,1,'#cdeaf8'],[4,-8,2,3,'#fff',1],[4,-8,2,1,'#888',1]]},
+ 33:{h:[[-7,-16,14,1,'#e0c870'],[-5,-18,10,2,'#e0c870'],[-3,-20,6,2,'#d9b860'],[-1,-21,2,1,'#c9a850'],[-3,-17,1,2,'#5fb86a']],b:[[-5,-7,2,3,'#5fb86a',1],[-6,-6,1,1,'#2a8a3a',1],[-3,-5,6,1,'#7a5a3a']]},
+ 34:{h:[[-4,-19,8,3,'#e8dcb0'],[0,-22,1,3,'#ffd24a'],[-1,-21,3,1,'#ffd24a']],b:[[-3,-9,6,7,'#e8dcb0'],[0,-8,1,3,'#b8892a'],[-1,-7,3,1,'#b8892a'],[-3,-5,6,1,'#ffd24a']]},
+ 35:{h:[[-4,-22,8,1,'#fff3b0',0,1],[-5,-21,1,1,'#fff3b0'],[4,-21,1,1,'#fff3b0'],[-3,-18,6,1,'#ffd24a'],[-1,-19,2,1,'#8affff']],b:[[-4,-9,8,7,'#fff3b0'],[-1,-8,2,2,'#ffd24a'],[-6,-10,2,6,'#ffffff',1],[-7,-9,1,4,'#ffe9a0',1],[-3,-3,6,1,'#ffd24a']]}
+};
+function jobDraw(R,list,f,bob,anim){
+ const fk=Math.floor((anim||0)*5)%2===0;
+ for(const e of list){if(e[6]&&!fk)continue;R(e[5]?(f>0?e[0]:-e[0]-e[2]):e[0],e[1]-bob,e[2],e[3],e[4]);}
+}
+/* ===== กล่องตัวอย่างตัวละคร (การ์ด/หน้าต่างอาชีพ/หน้าต่างอุปกรณ์): เดิน → โจมตี → วน ===== */
+function pvOpts(s,job){const o=charOpts(s);o.job=job;o.shirt=job>1?JOBS30[job].col:s.shirt;o.g=gOf(s);o.flash=0;return o;}
+function pvCanvas(s,job,w,h,p){return '<canvas class="cprev" data-sid="'+s.id+'"'+(job?' data-job="'+job+'"':'')+' data-w="'+w+'" data-h="'+h+'" data-p="'+p+'" width="'+w+'" height="'+h+'" style="width:'+w+'px;height:'+h+'px"></canvas>';}
+function pvText(s,job){const e=s.eq,j=JOBS30[job||s.jobId];return '<div class="pvt"><b>'+j.ic+' '+j.n+'</b><br>⚔️ '+(e.w?e.w.n+(s.wUp?' +'+s.wUp:''):'มือเปล่า')+'<br>🦺 '+(e.a?e.a.n:'—')+'<br>⛑️ '+(e.h?e.h.n:'—')+'</div>';}
+function pvRow(s,selJob){
+ let h='<div class="pv">'+pvCanvas(s,0,112,120,3.8)+pvText(s,0);
+ if(selJob&&selJob!==s.jobId)h+='<div class="pvsel">'+pvCanvas(s,selJob,112,120,3.8)+'<div class="pvt"><b>ลองสวม</b><br>'+JOBS30[selJob].ic+' '+JOBS30[selJob].n+'</div></div>';
+ return h+'</div>';
+}
+function pvLoop(ts){
+ requestAnimationFrame(pvLoop);
+ const cs=document.querySelectorAll('canvas.cprev');if(!cs.length)return;
+ const t=ts/1000,dp=Math.min(2,window.devicePixelRatio||1);
+ cs.forEach(cv=>{
+  try{
+   if(!cv.offsetParent)return;
+   const s=sv(+cv.dataset.sid);if(!s)return;
+   const cw=+cv.dataset.w,ch=+cv.dataset.h,pp=+cv.dataset.p;
+   if(cv.width!==Math.round(cw*dp)){cv.width=Math.round(cw*dp);cv.height=Math.round(ch*dp);}
+   const c=cv.getContext('2d');c.setTransform(dp,0,0,dp,0,0);c.clearRect(0,0,cw,ch);
+   const o=pvOpts(s,cv.dataset.job?+cv.dataset.job:s.jobId),ph=t%5.2;let sw=0,mz=0;
+   for(const ta of [2.4,3.0,3.6]){const d=ph-ta;if(d>=0&&d<.25)sw=1-d*4;if(d>=0&&d<.09)mz=.09;}
+   o.moving=ph<2;o.anim=t;o.swing=sw;o.muz=mz;o.f=1;o.sc=pp/(2*zoom);
+   const bx=cw*.36,by=ch-10;
+   drawChar(c,bx,by,o);
+   const S=WSPEC[wKind(o.weapon)];
+   if(mz>0&&S&&S.g&&!S.arrow){c.strokeStyle='rgba(255,230,120,.85)';c.lineWidth=1.5;c.beginPath();c.moveTo(bx+(2+S.ml+3)*pp,by-8*pp);c.lineTo(cw,by-8*pp);c.stroke();}
+  }catch(e){}
+ });
+}
+
 /* ============ วาด: ตัวละครพิกเซล 16-bit ============ */
 function drawChar(c,sx,sy,o){
  const p=Math.max(1,2*zoom*(o.sc||1));
@@ -2072,6 +2216,7 @@ function drawChar(c,sx,sy,o){
  if(o.fat){R(-7,-11-bob,14,8,sh);R(-5,-9-bob,10,4,shade(sh,35));R(-2,-8-bob,3,2,'#e8ff5a');}else R(-3,-9-bob,6,5,sh);
  if(o.big)R(-6,-11-bob,12,3,shade(o.shirt,15));
  if(o.armor)R(-3,-9-bob,6,3,o.armor);
+ const JL=(!o.zombie&&o.job>1)?JLOOK[o.job]:null;if(JL)jobDraw(R,JL.b,f,bob,o.anim);
  R(-3,-5-bob,6,1,shade('#000000',40));
  if(o.zombie){
   R(f>0?2:-8,-9-bob,6,2,sk);R(f>0?2:-8,-8-bob,6,1,shade(o.skin,-30));
@@ -2087,20 +2232,10 @@ function drawChar(c,sx,sy,o){
   R(-1,-10-bob,2,1,shade('#a05a4a',0));
    if(o.g==='F'){const sc=fl?'#fff':shade(o.shirt,-25);R(-5,-16-bob,1,8,o.hair);R(4,-16-bob,1,8,o.hair);R(-3,-12-bob,6,1,o.hair);R(-2+f,-14-bob,1,1,'#111');R(-1,-10-bob,2,1,'#e0405a');R(f>0?-5:3,-18-bob,2,2,'#ff6aa8');R(-4,-5-bob,8,3,sc);}
    else if(o.g==='M'){R(-4,-13-bob,1,3,shade(o.hair,-10));R(3,-13-bob,1,3,shade(o.hair,-10));R(-2+f,-15-bob,2,1,'#111');R(-4,-9-bob,8,2,fl?'#fff':shade(o.shirt,10));}
-  if(o.helm){R(-5,-17-bob,10,3,o.helm);R(-5,-14-bob,10,1,shade(o.helm,-40));}
+  if(JL&&JL.h)jobDraw(R,(o.g==='F'&&JL.hF)||JL.h,f,bob,o.anim);
+  else if(o.helm){R(-5,-17-bob,10,3,o.helm);R(-5,-14-bob,10,1,shade(o.helm,-40));}
  }
- if(!o.zombie&&!o.lying){
-  const w=o.weapon;
-  if(w&&w.gun){
-   c.fillStyle='#222';c.fillRect((f>0?2:-8)*p,-8*p-bob*p,6*p,2*p);c.fillStyle='#555';c.fillRect((f>0?2:-8)*p,-8*p-bob*p,3*p,1*p);
-   if(o.muz>0){c.fillStyle='#ffe66a';c.fillRect((f>0?8:-11)*p,-9*p-bob*p,3*p,4*p);}
-  }else{
-   c.save();c.translate(f*4*p,-7*p-bob*p);
-   const ang=o.swing>0?f*(-1.4+(1-o.swing)*2.8):f*.35;
-   c.rotate(ang);c.fillStyle=w?'#b9bec7':'#e9c9a0';c.fillRect(0,-(w?7:2)*p,1.4*p,(w?7:2)*p);
-   if(w){c.fillStyle='#6b4a2a';c.fillRect(0,-1*p,1.4*p,2*p);}c.restore();
-  }
- }
+ if(!o.zombie&&!o.lying)drawWeapon(c,p,o,bob,sk,sh);
  if(o.lean){c.fillStyle='rgba(255,255,255,.35)';c.fillRect((f>0?-10:6)*p,-10*p,4*p,1*p);c.fillRect((f>0?-12:8)*p,-7*p,5*p,1*p);}
  if(o.hunch){R(-4,-18-bob,4,3,sk);}
  if(o.sac){R(-5,-10-bob,2,3,'#6aff6a');R(3,-10-bob,2,3,'#6aff6a');R(-1,-10-bob,2,1,'#c8ff3a');}
@@ -2451,7 +2586,7 @@ function render(time){
 function drawS(c,s,time){
  const q=w2s(s.x,s.y),z=zoom;
  {c.strokeStyle=rcv(s.rar,time);c.globalAlpha=.55+Math.sin(time*4)*.25;c.lineWidth=2.5;c.beginPath();c.ellipse(q.x,q.y,16*z,7*z,0,0,7);c.stroke();c.globalAlpha=1;}
- const o={g:gOf(s),skin:s.skin,hair:s.hair,shirt:(s.jobId>1?JOBS30[s.jobId].col:s.shirt),pants:s.pants,f:s.fx,anim:s.anim,moving:s.moving,swing:s.swing,flash:s.flash,weapon:s.eq.w,muz:s.muz,
+ const o={g:gOf(s),skin:s.skin,hair:s.hair,shirt:(s.jobId>1?JOBS30[s.jobId].col:s.shirt),pants:s.pants,f:s.fx,anim:s.anim,moving:s.moving,swing:s.swing,flash:s.flash,weapon:s.eq.w,muz:s.muz,job:s.jobId,
   armor:s.eq.a?(s.eq.a.v>=18?'#4a5568':'#8a7a5a'):null,helm:s.eq.h?(s.eq.h.v>=9?'#4e5d3a':'#e8c13a'):null};
  if(s.mode==='down'){o.lying=true;drawChar(c,q.x,q.y,o);c.font=Math.round(14*z)+'px serif';c.textAlign='center';c.fillText('💫',q.x,q.y-14*z+Math.sin(time*5)*2);
   c.font='700 11px Sarabun,sans-serif';c.fillStyle='#ff7070';c.fillText('หมดสติ',q.x,q.y-26*z);}
@@ -3037,7 +3172,7 @@ function bwResult(){
  $('bwc').innerHTML='<span class="wx" onclick="closeBattle()">✕</span><h2>'+(l.win?'🏆 ภารกิจสำเร็จ!':'💀 ภารกิจจบลง')+'</h2><div class="det"><b>'+DUN[l.di].n+'</b><br>กำจัดศัตรู '+l.kills+' ตัว<br>'+l.txt+'</div><button class="btn" onclick="closeBattle()">ตกลง</button>';
 }
 function charOpts(s){
- return {skin:s.skin,hair:s.hair,shirt:(s.jobId>1?JOBS30[s.jobId].col:s.shirt),pants:s.pants,f:s.fx,anim:s.anim,moving:s.moving,swing:s.swing,flash:s.flash,weapon:s.eq.w,muz:s.muz,
+ return {g:gOf(s),job:s.jobId,skin:s.skin,hair:s.hair,shirt:(s.jobId>1?JOBS30[s.jobId].col:s.shirt),pants:s.pants,f:s.fx,anim:s.anim,moving:s.moving,swing:s.swing,flash:s.flash,weapon:s.eq.w,muz:s.muz,
   armor:s.eq.a?(s.eq.a.v>=18?'#4a5568':'#8a7a5a'):null,helm:s.eq.h?(s.eq.h.v>=9?'#4e5d3a':'#e8c13a'):null};
 }
 /* ===== ฉากหลัง Pixel Art ทางเดินยาว 7 สถานที่ (Parallax Scrolling) ===== */
@@ -4099,9 +4234,9 @@ function renderCard(){
  let dyn='';
  if(sel.t==='s'){
   const s=sel.o;if(!G.survivors.includes(s)){sel=null;C.style.display='none';C.dataset.key='';return;}
-  const j=JOBS30[s.jobId],cc=canChange(s),key='s'+s.id+'|'+s.jobId+'|'+(cc?1:0)+'|'+(s.title||'')+'|'+(s.familyName||'');
+  const j=JOBS30[s.jobId],cc=canChange(s),key='s'+s.id+'|'+s.jobId+'|'+(cc?1:0)+'|'+(s.title||'')+'|'+(s.familyName||'')+'|'+(s.eq.w?s.eq.w.n+s.wUp:'')+'|'+(s.eq.a?s.eq.a.n:'')+'|'+(s.eq.h?s.eq.h.n:'');
   if(C.dataset.key!==key){C.dataset.key=key;
-   C.innerHTML='<span class="x" onclick="sel=null;renderCard()">✕</span><h3>'+rb(s.rar||'N')+' '+(gOf(s)==='F'?'<span style="color:#ff8ac8">♀</span>':'<span style="color:#6ab8ff">♂</span>')+' '+s.name+(s.familyName?' '+s.familyName:'')+' <span class="note">'+j.ic+' '+j.n+' • T'+j.t+'</span></h3>'+(s.title?'<div class="note" style="color:#ffd24a;margin:0 0 2px">«'+s.title+'»</div>':'')+'<div class="note">ภูมิหลัง: '+s.bg+'</div><div id="cardDyn"></div>'+
+   C.innerHTML='<span class="x" onclick="sel=null;renderCard()">✕</span><h3>'+rb(s.rar||'N')+' '+(gOf(s)==='F'?'<span style="color:#ff8ac8">♀</span>':'<span style="color:#6ab8ff">♂</span>')+' '+s.name+(s.familyName?' '+s.familyName:'')+' <span class="note">'+j.ic+' '+j.n+' • T'+j.t+'</span></h3>'+(s.title?'<div class="note" style="color:#ffd24a;margin:0 0 2px">«'+s.title+'»</div>':'')+'<div class="note">ภูมิหลัง: '+s.bg+'</div><div class="pv">'+pvCanvas(s,0,104,112,3.6)+pvText(s,0)+'</div><div id="cardDyn"></div>'+
     '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn" onclick="openGifts('+s.id+')">🎁 มอบไอเทม</button><button class="btn '+(cc?'ping':'')+'" onclick="openJobs('+s.id+')">🎓 อาชีพ'+(cc?' 🔔':'')+'</button></div><div id="cardAct" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"></div>';}
   const e=s.eq,jm=Math.floor(s.mast[s.jobId]||0);
   dyn='<div class="note">สถานะ: <b style="color:#ffd27a">'+(MODEN[s.mode]||s.mode)+'</b>'+(s.settled&&s.role?' • 🏡 '+s.role.n+' ('+s.role.t+')':s.wantsSettle?' • อยากตั้งถิ่นฐานถาวร!':'')+'</div>'+famHtml(s)+
@@ -4152,7 +4287,7 @@ function renderWin(){
  const st=W.scrollTop;let h='';
  if(winMode==='job'){
   const cur=JOBS30[s.jobId];
-  h=winHead('🎓 ผัง 35 อาชีพ (Job Mastery)');
+  h=winHead('🎓 ผัง 35 อาชีพ (Job Mastery)');h+=pvRow(s,jobSel);
   h+='<div class="det">ปัจจุบัน: <b>'+cur.ic+' '+cur.n+'</b> (Tier '+cur.t+') • เลเวลเดียวต่อเนื่อง Lv.'+s.lvl+' ไม่รีเซ็ตเมื่อเปลี่ยนอาชีพ<div class="bar" style="margin:4px 0"><i style="width:'+(s.done[cur.id]?100:Math.floor(s.mast[cur.id]||0))+'%;background:#ff9a3a"></i></div>'+
    (s.done[cur.id]?'<b style="color:#ffd24a">★ Mastered</b> — เลือกอาชีพใหม่ด้านล่างได้ทันที':'ความเชี่ยวชาญ '+Math.floor(s.mast[cur.id]||0)+'% (ใช้ประมาณ '+cur.lv+' เลเวลจนเต็ม)')+'</div>';
   for(let t=1;t<=4;t++){
@@ -4172,7 +4307,7 @@ function renderWin(){
     (z==='avail'||z==='mast'?'<button class="btn" style="margin-top:5px;background:var(--ac);color:#201400" onclick="doChange()">เปลี่ยนเป็นอาชีพนี้</button>':z==='cur'?'<i>อาชีพปัจจุบัน</i>':'<i>🔒 ยังไม่ปลดล็อก</i>')+'</div>';
   }else h+='<div class="note">แตะอาชีพเพื่อดูรายละเอียด/เงื่อนไข</div>';
  }else{
-  h=winHead('🎁 มอบไอเทม/ของขวัญให้ '+s.name);
+  h=winHead('🎁 มอบไอเทม/ของขวัญให้ '+s.name);h+=pvRow(s,0);
   h+='<div class="note">พอใจ '+Math.round(s.sat)+'/100 • ของโปรด: '+(s.favKnown?'❤️ '+GIFTS[s.fav].ic+' '+GIFTS[s.fav].n+' (ได้ผล x2)':'❓ ยังไม่รู้ — ลองมอบดู ถ้าถูกใจจะได้โบนัส x2')+' • ของที่ซ้ำบ่อยผลจะลดลงเล็กน้อย</div>';
   h+='<div class="tier">🍱 ไอเทมไทย (เพิ่มสเตตัสถาวร)</div>';
   for(let i=1;i<GIFTS.length;i++){
@@ -4417,7 +4552,32 @@ function toggleFull(){
  nw.onclick=()=>{if(confirm('เริ่มเกมใหม่? ความคืบหน้าเดิมจะถูกลบ')){newGame();save(false);zoom=Math.min(1,Math.max(.6,W/950));centerOn(GX,GX);updTop();refreshPanel();has=false;go();}};
  document.getElementById('cvFs').onclick=toggleFull;
 })();
-requestAnimationFrame(frame);
+/* ===== ระบบอัปเดตอัตโนมัติ: เช็กเวอร์ชันล่าสุดจากเซิร์ฟเวอร์ แล้วเซฟ + รีเฟรชให้เอง ===== */
+const BUILD_ID='20261221-121306';
+(function(){
+ let busy=false;
+ async function chk(){
+  if(busy||!/^https?:/.test(location.protocol))return;busy=true;
+  try{
+   const u=location.origin+location.pathname+'?_chk='+Date.now();
+   const r=await fetch(u,{cache:'no-store'});if(!r.ok)return;
+   const m=(await r.text()).match(/const BUILD_ID='([^']+)'/);
+   if(m&&m[1]!==BUILD_ID){
+    let last=0;try{last=+sessionStorage.getItem('bkkRf')||0;}catch(e){}
+    if(Date.now()-last<60000)return; // กันรีเฟรชวนซ้ำ
+    try{sessionStorage.setItem('bkkRf',String(Date.now()));}catch(e){}
+    try{save(false);}catch(e){}
+    try{toast('🔄 มีเวอร์ชันใหม่ กำลังรีเฟรช...');}catch(e){}
+    setTimeout(()=>{location.replace(location.origin+location.pathname+'?v='+m[1]+location.hash);},900);
+   }
+  }catch(e){}finally{busy=false;}
+ }
+ setTimeout(chk,1500);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});
+ setInterval(chk,120000);
+})();
+
+requestAnimationFrame(frame);requestAnimationFrame(pvLoop);
 window.addEventListener('beforeunload',()=>save(false));
 window.addEventListener('pointerdown',()=>SFX.unlock(),{once:true});
 </script>
