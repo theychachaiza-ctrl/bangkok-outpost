@@ -132,6 +132,17 @@ th{color:var(--ac)}
  #winc,#xwc,#bwc,#gc{max-height:97vh}
  #cvBox{margin-top:0}#cvBox h1{font-size:clamp(30px,9vh,64px)}.cvTh{margin:6px 0 10px;font-size:15px}.cvHint{margin-top:8px}.cvBtn{padding:8px 22px;font-size:15px}
 }
+#setBar{position:fixed;left:7px;bottom:62px;z-index:8;display:none;max-width:min(330px,calc(100vw - 14px));background:linear-gradient(#3a2d0a,#241a05);border:2px solid #ffd24a;border-radius:12px;padding:7px 11px;color:#ffe9a6;font-weight:700;font-size:13px;cursor:pointer;animation:sbp 1.6s infinite}
+@keyframes sbp{0%,100%{box-shadow:0 0 8px #ffc93355}50%{box-shadow:0 0 22px #ffc933bb}}
+#swin{position:fixed;inset:0;background:rgba(5,7,12,.88);z-index:23;display:none;align-items:center;justify-content:center}
+#sc{width:min(560px,96vw);max-height:92vh;overflow:auto}
+.hrow{display:flex;gap:8px;align-items:center;padding:7px;border:1px solid var(--bd);border-radius:9px;margin:4px 0;cursor:pointer;background:#0e121c}
+.hrow.on{border-color:#ffd24a;background:#2b2610}
+#uwin{position:fixed;inset:0;background:rgba(5,7,12,.88);z-index:30;display:none;align-items:center;justify-content:center}
+#uc{width:min(520px,95vw);max-height:90vh;overflow:auto;background:#141826;border:2px solid var(--ac);border-radius:14px;padding:12px 14px}
+#uc h2{margin:0 0 2px;color:var(--ac);font-size:19px}
+.ui{display:flex;gap:9px;padding:7px 0;border-bottom:1px solid #2a3150}
+.ui:last-of-type{border-bottom:0}.ui .ic{font-size:24px;line-height:28px}.ui b{color:#ffd27a}
 </style>
 </head>
 <body>
@@ -206,15 +217,19 @@ th{color:var(--ac)}
   <div class="chip" id="tTime">📅</div>
   <div class="spd" id="spd"><button data-s="0">⏸</button><button data-s="1" class="on">1x</button><button data-s="2">2x</button><button data-s="3">3x</button></div>
   <div class="chip" id="tFs" style="cursor:pointer" onclick="toggleFull()" title="เต็มจอ/แนวนอน">⛶</div>
+  <div class="chip" id="tUpd" style="cursor:pointer" onclick="showUpdates(true)">📢 อัปเดต</div>
   <div class="chip" id="tSet" style="cursor:pointer" onclick="openSettings()">⚙️ ตั้งค่า/ช่วยเหลือ</div>
 </div>
 <div id="card"></div>
+<div id="setBar" onclick="openSettle()"></div>
 <div id="toasts"></div>
 <div id="hint"></div>
 <div id="win"><div id="winc"></div></div>
 <div id="xwin"><div id="xwc"></div></div>
 <div id="guide"></div>
 <div id="gwin"><div id="gc"></div></div>
+<div id="uwin"><div id="uc"></div></div>
+<div id="swin"><div id="sc"></div></div>
 <div id="bwin"><div id="bwc"></div></div>
 <div id="panel"></div>
 <div id="bottom">
@@ -256,7 +271,7 @@ const DEFS=[
  B(1,'เต็นท์พักแรม','rest',1,1,150,5,1,1,'⛺','#7a9a4a',20,{shape:'tent',bed:{cap:1,rate:.05,fee:0},tip:'พักฟื้นฟรี ช้า'}),
  B(2,'โฮสเทลบางกอก','rest',2,2,700,25,1,3,'🏨','#d9a441',44,{bed:{cap:4,rate:.09,fee:8},tip:'นอนพักได้ 4 คน ค่าเข้า 8'}),
  B(3,'คลินิกหมออาสา','rest',2,2,1100,35,2,3,'🏥','#e3ecf0',40,{bed:{cap:3,rate:.17,fee:20},tip:'ฟื้นฟูเร็วที่สุด 3 เตียง'}),
- B(4,'บ้านพักผู้รอดชีวิต','rest',1,1,650,30,1,4,'🏠','#c96f4a',36,{house:1,bed:{cap:1,rate:.12,fee:0},tip:'บ้านถาวร 1 หลัง/1 คน ปลดล็อกโบนัสเมือง'}),
+ B(4,'บ้านพักผู้รอดชีวิต','rest',1,1,650,30,1,4,'🏠','#c96f4a',36,{house:1,bed:{cap:2,rate:.12,fee:0},tip:'บ้านถาวร: เจ้าบ้าน + คู่หูร่วมบ้าน (ช่องทายาท 🔒 เปิดในอนาคต) ปลดล็อกโบนัสเมือง'}),
  B(5,'รถเข็นลูกชิ้นปิ้ง','food',1,1,200,8,1,1,'🍢','#e0643c',22,{aw:1,u:{price:8,dur:3,hp:.25,sta:.05,sat:4,g:{maxHp:.6}}}),
  B(6,'ร้านข้าวแกงป้าพร','food',1,1,350,12,1,2,'🍛','#e8a03a',30,{aw:1,u:{price:15,dur:4,hp:.1,sta:.35,sat:5,g:{atk:.25,maxSta:.5}}}),
  B(7,'ร้านก๋วยเตี๋ยวเรือ','food',1,1,420,14,1,2,'🍜','#4f9ac9',30,{aw:1,u:{price:14,dur:4,hp:.1,sta:.15,sat:5,g:{spd:.04,acc:.3}}}),
@@ -348,6 +363,15 @@ const giftSatTxt=it=>{const r=rarIdx(it);return r===3?'15~25':r===4?'30~40':'50'
 const ROLES=[
  {k:'income',n:'พ่อค้าประจำฐาน',t:'+4% รายได้ฐาน',v:.04},{k:'loot',n:'นักเก็บของ',t:'+5% ของที่ล่าได้',v:.05},
  {k:'recruit',n:'ผู้นำชุมชน',t:'+8% คนมาสมัคร',v:.08},{k:'exp',n:'ครูฝึก',t:'+5% EXP',v:.05},{k:'heal',n:'หมอประจำฐาน',t:'+6% ฟื้นฟู',v:.06}];
+/* ===== ระบบตั้งถิ่นฐานถาวร + โครงสร้างครอบครัว (พร้อมต่อยอดระบบแต่งงาน) ===== */
+const PERS=[{k:'cheer',n:'ร่าเริง',ic:'😄'},{k:'calm',n:'ใจเย็น',ic:'😌'},{k:'shy',n:'ขี้อาย',ic:'😳'},{k:'serious',n:'จริงจัง',ic:'🧐'},{k:'dream',n:'ช่างฝัน',ic:'🌙'},{k:'play',n:'ขี้เล่น',ic:'😜'},{k:'warm',n:'อบอุ่น',ic:'🤗'},{k:'cool',n:'เท่ขรึม',ic:'😎'}];
+const PERS_OK={cheer:['calm','shy','warm','play'],calm:['cheer','dream','warm','serious'],shy:['cheer','warm','calm'],serious:['calm','cool','dream'],dream:['calm','serious','warm'],play:['cheer','cool','play'],warm:['cheer','calm','shy','dream','cool'],cool:['serious','play','warm']};
+const REL_N={single:'โสด',buddy:'คู่หู',lover:'คู่รัก'};
+const FAMS=['ใจดี','รักสงบ','แสงทอง','มั่นคง','เพชรกล้า','บุญมา','สายลม','ศรีสุข','ทองดี','ธรรมรักษ์','วงศ์ไพร','กล้าหาญ','จันทร์เพ็ญ','สุขสันต์','พิทักษ์','ชัยมงคล'];
+/* บ้านพักรองรับ 4 ช่อง: ตอนนี้เปิดเจ้าบ้าน + คู่หูร่วมบ้าน (fut = ชื่อช่องเมื่อมีระบบแต่งงาน) */
+const HOUSE_SLOTS=[{k:'owner',n:'เจ้าบ้าน',ic:'🏠',on:true},{k:'spouse',n:'คู่หูร่วมบ้าน',fut:'คู่สมรส',ic:'💞',on:true},{k:'heir1',n:'ทายาทคนที่ 1',ic:'👶',on:false},{k:'heir2',n:'ทายาทคนที่ 2',ic:'👶',on:false}];
+const TITLES={income:['เจ้าสัวแห่งซอยเก้า','ราชาตลาดนัดบางกอก','พ่อค้าเลือดเย็น'],loot:['จอมเก็บเศษเหล็ก','นักล่าสมบัติเมืองกรุง','เจ้าแห่งของเก่า'],recruit:['ผู้นำใจเพชร','เสียงแห่งความหวัง','ประตูต้อนรับผู้รอดชีวิต'],exp:['ครูใหญ่ผู้เข้มงวด','ปรมาจารย์ข้างถนน','อาจารย์ผู้ไม่ยอมแพ้'],heal:['มือทองผู้ปลุกชีพ','หมอผู้ไม่เคยหลับ','เทวดาประจำฐาน']};
+const BOND_BUDDY=50,BOND_LOVER=85;
 const ZT={
  walker:{n:'Walker ซอมบี้เดินช้า',grp:'ฝูงซอมบี้',ic:'🧟',hp:40,atk:6,sp:.8,exp:8,cr:[4,9],sc:[0,2],sz:1,skin:'#7fa86a',shirt:'#6b5b4b',min:[1,1],w:10,tip:'เดินช้า มาเป็นกลุ่ม พื้นฐานที่สุด',dr:'เงิน/เศษเหล็กเล็กน้อย'},
  runner:{n:'Runner ซอมบี้วิ่งเร็ว',grp:'ฝูงซอมบี้',ic:'🏃',hp:28,atk:7,sp:1.9,exp:11,cr:[5,10],sc:[0,2],sz:.95,skin:'#c9c25a',shirt:'#8a3c3c',lk:{lean:1},min:[1,1],w:5,tip:'วิ่งเร็วมาก เลือดน้อย',dr:'เงินเล็กน้อย'},
@@ -459,7 +483,7 @@ function updR(){const x0=(WORLD-G.BS)/2;RC={x0,y0:x0,x1:x0+G.BS,y1:x0+G.BS};}
 function newGame(){
  G={money:1500,scrap:60,min:7*60,day:1,speed:1,BS:10,buildings:[],bid:1,sid:1,survivors:[],zombies:[],paths:{},parts:[],floats:[],tracers:[],
   combos:[],discovered:{},rp:0,ledger:[],today:newLedger(),stars:1,appeal:0,bonus:{income:0,loot:0,recruit:0,exp:0,heal:0},black:[],
-  t:0,zT:2,arrT:25,bossDay:0,rT:0,pets:[],strays:[],pity:0,pulls:0,gstar:{},biome:'home',mat:{},unlock:{},veh:[],gate:{hp:1000,max:1000},wx:null,horde:null,hordeDay:0,gateAtk:0,lastPull:null,strayT:50,petId:1,rare:0,bp:0,dex:{},exp:null,buff:null,festMonth:0,lastExp:null,dunDone:{},settleToast:{},lastStar:1,parties:[],pid:1,zones:[],rings:[],medals:0,hall:{},tut:{step:1},awN:0,sT:0,bT:0,autoFeed:false};
+  t:0,zT:2,arrT:25,bossDay:0,rT:0,pets:[],strays:[],pity:0,pulls:0,gstar:{},biome:'home',mat:{},unlock:{},veh:[],gate:{hp:1000,max:1000},wx:null,horde:null,hordeDay:0,gateAtk:0,lastPull:null,strayT:50,petId:1,rare:0,bp:0,dex:{},exp:null,buff:null,festMonth:0,lastExp:null,dunDone:{},settleToast:{},lastStar:1,parties:[],pid:1,zones:[],rings:[],medals:0,hall:{},tut:{step:1},awN:0,sT:0,bT:0,autoFeed:false,fame:0,shopUp:0,fT:0};
  updR();genProps();rebuildOcc();genBlack();giveGateTurret();
  for(let i=0;i<3;i++){const s=mkS(GX+.5+rnd(-1.5,1.5),RC.y1-1.5-rnd(0,1.5));s.mode='idle';s.credits=ri(150,300);giveStarterGear(s);G.survivors.push(s);}
  recalc();centerOn(GX,GX);
@@ -565,7 +589,7 @@ function recalc(){
  let ap=0;for(const b of G.buildings)if(!b.free)ap+=b.d.app;
  for(const k of G.combos)ap+=k.c.ap;
  const settled=G.survivors.filter(s=>s.settled).length;
- ap+=settled*3+Object.keys(G.paths).length*.15;
+ ap+=settled*3+Object.keys(G.paths).length*.15+(G.fame||0);
  G.appeal=ap;
  const bo={income:0,loot:0,recruit:0,exp:0,heal:0};
  for(const s of G.survivors)if(s.settled&&s.role)bo[s.role.k]+=s.role.v;
@@ -594,7 +618,7 @@ function mkS(x,y){
  const s={id:G.sid++,g,name:pick(g==='F'?FNAMES:MNAMES),bg:g==='F'?job.j.replace(/^พ่อ(ค้า|ครัว|บ้าน)/,'แม่$1'):job.j.replace(/^แม่(ค้า|ครัว|บ้าน)/,'พ่อ$1'),jobId:1,mast:{},done:{},fav:ri(1,6),gifted:{},favKnown:false,x,y,fx:1,skin:pick(SKINS),hair:pick(HAIRS),shirt:pick(SHIRTS),pants:pick(PANTS),
   lvl:1,exp:0,maxHp:80+(job.hp||0),hp:80+(job.hp||0),maxSta:100,sta:100,atk:8+(job.atk||0),def:2+(job.def||0),spd:3+(job.spd||0),luck:3+(job.luck||0),acc:40,crit:5,regen:.004,fear:0,
   credits:ri(150,300),sat:45,eq:{w:null,a:null,h:null,x:null},wUp:0,aUp:0,mode:'idle',path:null,anim:Math.random()*9,cd:0,swing:0,flash:0,thinkT:rnd(0,1),
-  visit:{},kills:0,settled:false,wantsSettle:false,homeId:null,role:null,lowT:0,huntT:0,out:false,downT:0,timer:0,rp:0,tag:ri(0,99)};
+  visit:{},kills:0,settled:false,wantsSettle:false,homeId:null,role:null,lowT:0,huntT:0,out:false,downT:0,timer:0,rp:0,tag:ri(0,99),pers:pick(PERS).k,rel:'single',partnerId:null,familyName:null,aff:0,bond:{},title:null,gen:1,kin:{parents:[],children:[]},settleCd:0,settledOnce:false};
  const L=ri(1,3);for(let i=1;i<L;i++){s.lvl++;lvlStats(s);}s.hp=s.maxHp;
  return s;
 }
@@ -636,7 +660,7 @@ function blood(x,y,n,col){for(let i=0;i<n;i++){const a=rnd(0,6.28),v=rnd(.6,2.4)
 /* ----- ซื้อของ ----- */
 function itemScore(slot,i){if(!i)return 0;if(slot==='x')return (i.luck||0)*2+(i.crit||0)*2+(i.def||0)+(i.fear||0)+(i.sp||0)*8+(i.rg||0)*3000;return i.v+(i.hp||0)*.1+(i.cr||0)+(i.ac||0)*.2;}
 function stockOf(b){
- const t=b.d.shop,tier=G.stars+2,o=[];
+ const t=b.d.shop,tier=G.stars+2+(G.shopUp||0),o=[];
  if(t==='weapon')WEAPONS.forEach(i=>{if(i.t<=tier&&!i.black&&(!i.craft||G.unlock[i.craft]))o.push({slot:'w',item:i,price:i.p});});
  else if(t==='armor'){ARMORS.forEach(i=>{if(i.t<=tier&&!i.black&&(!i.craft||G.unlock[i.craft]))o.push({slot:'a',item:i,price:i.p});});HELMS.forEach(i=>{if(i.t<=tier&&(!i.craft||G.unlock[i.craft]))o.push({slot:'h',item:i,price:i.p});});}
  else if(t==='charm')CHARMS.forEach(i=>{if(i.t<=tier&&!i.black&&(!i.craft||G.unlock[i.craft]))o.push({slot:'x',item:i,price:i.p});});
@@ -703,11 +727,11 @@ function pickBed(s,hpNeed,free){
  let best=null,bs=1e9;
  for(const b of G.buildings){
   if(!b.d.bed)continue;
-  if(b.d.house&&b.resident!==null&&b.resident!==s.id)continue;
+  if(b.d.house&&!(b.mem&&b.mem.includes(s.id)))continue;
   if(b.occ.indexOf(null)<0)continue;
   if(!free&&b.d.bed.fee>s.credits)continue;
   let dd=Math.hypot(b.x-s.x,b.y-s.y);
-  if(b.resident===s.id)dd-=30;
+  if(b.mem&&b.mem.includes(s.id))dd-=30;
   if(b.d.id===3&&hpNeed)dd-=8;
   if(dd<bs){bs=dd;best=b;}
  }
@@ -1199,9 +1223,9 @@ function updS(s,dt){
   const tgt=clamp(15+G.appeal*.55+G.combos.length*2+pBon(s,'sat'),10,80);
   s.sat+=(tgt-s.sat)*.004*dt;s.sat=clamp(s.sat,0,100);
   if(m!=='bed'&&s.hp<s.maxHp)s.hp=Math.min(s.maxHp,s.hp+s.maxHp*s.regen*dt);
-  if(s.sat<6&&!s.gid){s.lowT+=dt;if(s.lowT>45&&m!=='leave'&&m!=='bed'){s.mode='leave';s.path=null;resetS(s);s.mode='leave';say(s,'ไม่ไหวแล้ว ขอไปก่อนนะ',4);toast('😞 '+s.name+' เบื่อฐานแล้ว กำลังจะย้ายออก');}}
+  if(s.sat<6&&!s.gid&&!s.settled){s.lowT+=dt;if(s.lowT>45&&m!=='leave'&&m!=='bed'){s.mode='leave';s.path=null;resetS(s);s.mode='leave';say(s,'ไม่ไหวแล้ว ขอไปก่อนนะ',4);toast('😞 '+s.name+' เบื่อฐานแล้ว กำลังจะย้ายออก');}}
   else s.lowT=0;
-  if(s.sat>=80&&!s.settled&&!s.wantsSettle){s.wantsSettle=true;say(s,'อยากปักหลักที่นี่! 🏠',4);toast('🏠 '+s.name+' อยากย้ายเข้าอยู่ถาวร (สร้าง "บ้านพักผู้รอดชีวิต" ให้)');}
+if(s.sat>=80&&!s.settled&&!s.wantsSettle&&G.t>=(s.settleCd||0)&&m!=='leave'){s.wantsSettle=true;say(s,'อยากปักหลักที่นี่! 🏠',4);settleAsk(s);}
  }
  if(s.talk){
   if(s.talk.t>0){
@@ -1782,27 +1806,17 @@ function step(dt){
    toast('🧍 '+s.name+' ('+s.bg+') มาขอเข้าร่วมฐาน');recalc();
   }
  }
- // บ้านถาวร
+ // บ้านถาวร: ตอนนี้ผู้เล่นต้องอนุมัติเอง (ดู openSettle) — ที่นี่แค่รีเฟรชโบนัสเมือง
  G.rT-=dt;
- if(G.rT<=0){
-  G.rT=1;
-  for(const s of G.survivors){
-   if(!s.wantsSettle||s.settled)continue;
-   const h=G.buildings.find(b=>b.d.house&&b.resident===null&&b.occ.indexOf(null)>=0);
-   if(h){h.resident=s.id;s.homeId=h.uid;s.settled=true;s.wantsSettle=false;s.role=ROLES[G.survivors.filter(x=>x.settled).length%ROLES.length];
-    s.maxHp+=10;s.atk+=1.5;s.def+=1;s.sat=Math.min(100,s.sat+5);
-    toast('🏡 '+s.name+' ย้ายเข้าบ้านถาวร! โบนัสเมือง: '+s.role.n+' ('+s.role.t+')');say(s,'บ้านหลังแรกของฉัน! 🥹',4);recalc();}
-  }
-  recalc();
- }
+ if(G.rT<=0){G.rT=1;recalc();}
  assignRescue();
  for(const s of G.survivors)updS(s,dt);
   supTick(dt);
  if(G.survivors.some(s=>s.remove)){
-  for(const s of G.survivors)if(s.remove){resetS(s);for(const p of G.pets)if(p.owner===s.id)p.owner=null;if(s.homeId){const h=bld(s.homeId);if(h)h.resident=null;}}
+  for(const s of G.survivors)if(s.remove){resetS(s);for(const p of G.pets)if(p.owner===s.id)p.owner=null;vacateHouse(s);if(s.partnerId!=null){const p=sv(s.partnerId);if(p&&p!==s){p.partnerId=null;p.rel='single';p.aff=0;}}}
   G.survivors=G.survivors.filter(s=>!s.remove);if(sel&&sel.t==='s'&&!G.survivors.includes(sel.o))sel=null;recalc();
  }
- socialTick(dt);partyTick(dt);partyFx(dt);
+ socialTick(dt);partyTick(dt);partyFx(dt);famTick(dt);
  defenseTick(dt);
  for(const z of G.zombies)updZ(z,dt);
  G.zombies=G.zombies.filter(z=>!z.dead);
@@ -1847,7 +1861,7 @@ function place(id,x,y){
  if(G.money<d.cost||G.scrap<d.scrap){toast('ทรัพยากรไม่พอ (฿'+d.cost+' 🔩'+d.scrap+')');return false;}
  if(!canPlace(d,x,y))return false;
  G.money-=d.cost;G.scrap-=d.scrap;G.today.spend+=d.cost;
- const b={uid:G.bid++,d,x,y,occ:d.bed?new Array(d.bed.cap).fill(null):[],users:[],cm:1,resident:d.house?null:undefined};
+ const b={uid:G.bid++,d,x,y,occ:d.bed?new Array(d.bed.cap).fill(null):[],users:[],cm:1,resident:d.house?null:undefined,mem:d.house?[null,null,null,null]:undefined};
  if(d.house)b.resident=null;
  G.buildings.push(b);
  for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++){occ[y+j][x+i]=b;delete G.paths[(x+i)+','+(y+j)];}
@@ -1858,7 +1872,7 @@ function place(id,x,y){
 function demolish(b){
  if(b.free){toast('🔫 ป้อมปืนเฝ้าประตูเป็นของส่วนกลาง รื้อไม่ได้');return;}
  if(b.occ.some(o=>o!==null)||b.users.length||G.survivors.some(s=>s.tb===b)){toast('มีคนใช้งาน/กำลังมาใช้ — รื้อไม่ได้ตอนนี้');return;}
- if(b.resident){const s=sv(b.resident);if(s){s.settled=false;s.homeId=null;s.role=null;s.wantsSettle=false;}}
+ if(b.mem&&b.mem.some(x=>x!=null)){if(!confirm('บ้านหลังนี้มีผู้อาศัย — รื้อแล้วพวกเขาจะไร้บ้านและต้องขออนุมัติตั้งถิ่นฐานใหม่ ยืนยันรื้อ?'))return;for(const id of b.mem){const m=id!=null?sv(id):null;if(m){m.settled=false;m.homeId=null;m.role=null;m.wantsSettle=false;}}}
  G.buildings=G.buildings.filter(x=>x!==b);
  G.money+=b.d.cost*.5;G.scrap+=Math.floor(b.d.scrap*.5);
  rebuildOcc();for(const s of G.survivors)if(['goto','hunt','return','arrive','rescue','carry','wander','camp','patrol'].includes(s.mode))s.path=null;
@@ -2110,7 +2124,7 @@ function drawB(c,b,time){
   c.fillStyle='rgba(8,10,16,.82)';c.fillRect(cx-tw/2,iconY-30*z-6,tw,14);c.fillStyle='#ffd27a';c.fillText(d.n,cx,iconY-30*z+1);
  }
  if(d.bed&&b.occ.some(x=>x!==null)){c.font=Math.round(14*z)+'px serif';c.fillText('💤',cx+12*z,cy-H-18*z-Math.sin(time*3)*2);}
- if(d.house&&b.resident){c.font=Math.round(12*z)+'px serif';c.fillText('🏡',cx-16*z,cy-H-12*z);}
+ if(d.house&&b.mem){const n=b.mem.filter(x=>x!=null).length;if(n){c.font=Math.round(12*z)+'px serif';c.fillText(n>1?'🏡💞':'🏡',cx-16*z,cy-H-12*z);}else if(G.survivors.some(q=>q.wantsSettle&&!q.settled)){c.font=Math.round(14*z)+'px serif';c.fillText('✨',cx-16*z,cy-H-12*z-Math.sin(time*4)*2);}}
  if(sel&&sel.o===b){c.strokeStyle='#ffd24a';c.lineWidth=2;c.beginPath();c.moveTo(T.x,T.y);c.lineTo(Rr.x,Rr.y);c.lineTo(Bt.x,Bt.y);c.lineTo(L.x,L.y);c.closePath();c.stroke();}
 }
 function drawProp(c,p,time){
@@ -2223,9 +2237,9 @@ function render(time){
  const hw=TW/2*zoom,hh=TH/2*zoom;
  for(let y=0;y<WORLD;y++)for(let x=0;x<WORLD;x++)groundTile(c,x,y,hw,hh,time);
  // ไฮไลต์ช่องวาง
- if(tool&&ghost&&tool.type!=='erase'){
-  const d=tool.type==='build'?D[tool.id]:{w:1,h:1,block:false};
-  const ok=tool.type==='build'?canPlace(d,ghost.x,ghost.y,true):(inBase(ghost.x,ghost.y)&&!occ[ghost.y][ghost.x]);
+ if(tool&&ghost&&tool.type!=='erase'&&!(tool.type==='move'&&!tool.b)){
+  const d=tool.type==='build'?D[tool.id]:tool.type==='move'?tool.b.d:{w:1,h:1,block:false};
+  const ok=tool.type==='build'?canPlace(d,ghost.x,ghost.y,true):tool.type==='move'?canMoveTo(tool.b,ghost.x,ghost.y,true):(inBase(ghost.x,ghost.y)&&!occ[ghost.y][ghost.x]);
   for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++){const o=w2s(ghost.x+i,ghost.y+j);c.beginPath();c.moveTo(o.x,o.y);c.lineTo(o.x+hw,o.y+hh);c.lineTo(o.x,o.y+2*hh);c.lineTo(o.x-hw,o.y+hh);c.closePath();c.fillStyle=ok?'rgba(80,255,120,.45)':'rgba(255,70,70,.5)';c.fill();}
  }
  if(tool&&tool.type==='erase'&&hoverTile&&inBase(hoverTile.x,hoverTile.y)){const o=w2s(hoverTile.x,hoverTile.y);c.beginPath();c.moveTo(o.x,o.y);c.lineTo(o.x+hw,o.y+hh);c.lineTo(o.x,o.y+2*hh);c.lineTo(o.x-hw,o.y+hh);c.closePath();c.fillStyle='rgba(255,160,60,.5)';c.fill();}
@@ -2297,14 +2311,15 @@ function drawS(c,s,time){
  if(sel&&sel.o===s){c.strokeStyle='#ffd24a';c.lineWidth=2;c.beginPath();c.ellipse(q.x,q.y,13*z,6*z,0,0,7);c.stroke();}
  drawSocialMarks(c,s,q,z,time);
  if(uiVol.has(s.id)&&uiTab==='mis'&&!G.exp){const by=q.y-64*z+Math.sin(time*5)*2;c.fillStyle='#2ecc40';c.beginPath();c.arc(q.x,by,10*z,0,7);c.fill();c.strokeStyle='#eaffea';c.lineWidth=1.5;c.stroke();c.font=Math.round(13*z)+'px serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText('🙋',q.x,by+1);}
- if(canChange(s)&&s.mode!=='carried'){c.font=Math.round(15*z)+'px serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🔔',q.x+10*z,q.y-34*z+Math.sin(time*6)*2);}
+ if(s.wantsSettle&&!s.settled&&s.mode!=='carried'&&s.mode!=='bed'&&s.mode!=='expedition')drawSettleIcon(c,q.x,q.y-62*z+Math.sin(time*3)*3,z,time);
+  if(canChange(s)&&s.mode!=='carried'){c.font=Math.round(15*z)+'px serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🔔',q.x+10*z,q.y-34*z+Math.sin(time*6)*2);}
    if(setIdx(s)===5&&s.mode!=='carried'){c.save();c.lineWidth=3;c.globalAlpha=.7;for(let k=0;k<2;k++){c.strokeStyle='hsl('+((time*120+k*140)%360)+',100%,60%)';c.beginPath();c.ellipse(q.x,q.y,(24+k*4)*z,(10+k*2)*z,0,0,7);c.stroke();}c.restore();}
   if(s.party&&s.party.leader===s.id&&s.mode==='hunt'){bar(c,q.x,q.y-52*z,34,(s.party.ult||0)/100,'#ffb02e');c.font='700 9px Sarabun,sans-serif';c.textAlign='center';c.fillStyle='#ffd24a';c.fillText((s.party.form?'🔰 ':'')+'ULT '+Math.floor(s.party.ult||0)+'%',q.x,q.y-58*z);}
   if(s.bf&&s.bf.length&&s.mode!=='carried'){const ae=s.bf.find(e=>!e.bad)||s.bf[0];c.save();c.globalAlpha=.3+Math.sin(time*5)*.12;c.fillStyle=ae.col||'#ffd24a';c.beginPath();c.ellipse(q.x,q.y,21*z,9.5*z,0,0,7);c.fill();c.restore();
    c.font=Math.round(12*z)+'px serif';c.textAlign='center';c.textBaseline='middle';const n=Math.min(4,s.bf.length);s.bf.slice(0,4).forEach((e,i)=>c.fillText(e.ico||'✨',q.x-(n-1)*7*z+i*14*z,q.y-42*z));}
   if(s.mode!=='carried'&&(s.hp<s.maxHp||(sel&&sel.o===s))){bar(c,q.x,q.y-22*z,22,s.hp/s.maxHp,s.hp/s.maxHp>.35?'#5fd06b':'#ff5252');}
  if(zoom>=.9||(sel&&sel.o===s)){c.font='600 10px Sarabun,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(0,0,0,.6)';
-  const t=(gOf(s)==='F'?'♀':'♂')+'['+(s.rar||'N')+'] '+(s.star?'✦'+s.star+' ':'')+s.name+' Lv.'+s.lvl+' '+JOBS30[s.jobId].ic+(Object.keys(s.done).length?'★':'')+(s.settled?'🏡':'');const tw=c.measureText(t).width+6;c.fillRect(q.x-tw/2,q.y+4,tw,12);c.fillStyle='#fff';c.fillText(t,q.x,q.y+10);}
+  const t=(gOf(s)==='F'?'♀':'♂')+'['+(s.rar||'N')+'] '+(s.star?'✦'+s.star+' ':'')+s.name+' Lv.'+s.lvl+' '+JOBS30[s.jobId].ic+(Object.keys(s.done).length?'★':'')+(s.settled?'🏡':'')+(s.rel==='lover'?'💖':s.rel==='buddy'?'🤝':'');const tw=c.measureText(t).width+6;c.fillRect(q.x-tw/2,q.y+4,tw,12);c.fillStyle='#fff';c.fillText(t,q.x,q.y+10);}
 }
 function drawZ(c,z,time){
  const q=w2s(z.x,z.y),t=ZT[z.type];
@@ -3335,7 +3350,7 @@ function doMove(){
  if(G.exp){toast('มีภารกิจดันเจี้ยนกำลังดำเนินอยู่ รอให้จบก่อน');return;}
  if(!confirm('ย้ายไป '+BIO[bid].n+'? อาคารทั้งหมดของฐานเดิมจะหายไป'))return;
  const carry=[...uiMove].map(sv).filter(s=>s&&(s.settled||s.gid)).slice(0,5);
- const keep={dex:G.dex,rare:G.rare,bp:G.bp,gstar:G.gstar,pity:G.pity,pulls:G.pulls,dunDone:G.dunDone,mat:G.mat,unlock:G.unlock,veh:G.veh,rp:G.rp,discovered:G.discovered};
+ const keep={fame:Math.floor((G.fame||0)*.5),shopUp:G.shopUp||0,dex:G.dex,rare:G.rare,bp:G.bp,gstar:G.gstar,pity:G.pity,pulls:G.pulls,dunDone:G.dunDone,mat:G.mat,unlock:G.unlock,veh:G.veh,rp:G.rp,discovered:G.discovered};
  const m=Math.max(1500,Math.floor(G.money*.25)),sc=Math.max(60,Math.floor(G.scrap*.3));
  const pets=G.pets,oldIds=carry.map(s=>s.id);
  G.biome=bid;const nb=bid;
@@ -3348,6 +3363,7 @@ function doMove(){
   Object.assign(s,{settled:false,wantsSettle:false,homeId:null,role:null,mode:'idle',path:null,bubble:null,tz:null,carry:null,bed:null,rt:null,claimedBy:null,carriedBy:null,x:GX+.5+rnd(-1.5,1.5),y:RC.y1-1.5-rnd(0,1.5),hp:s.maxHp,sta:s.maxSta,visit:{},out:false,thinkT:rnd(0,1),cd:0,sat:Math.max(s.sat,45)});
   G.survivors.push(s);
  }
+ for(const s of carry){const nb={};for(const k in (s.bond||{}))if(idMap[k]!=null)nb[idMap[k]]=s.bond[k];s.bond=nb;if(s.partnerId!=null){if(idMap[s.partnerId]!=null)s.partnerId=idMap[s.partnerId];else{s.partnerId=null;s.rel='single';s.aff=0;}}}
  for(const s of fresh){if(G.survivors.length<3)G.survivors.push(s);}
  G.pets=pets.map(p=>{p.owner=idMap[p.owner]||null;p.spot=null;p.tr=[];return p;});G.petId=Math.max(1,...G.pets.map(p=>p.id+1));
  G.festMonth=0;G.exp=null;G.strays=[];
@@ -3531,7 +3547,7 @@ function hordeMove(z,dt){
 function loadManual(){
  if(loadRaw(localStorage.getItem('bkkOutpost1'))){afterLoad();toast('📂 โหลดเกมแล้ว');}else toast('ไม่พบข้อมูลเซฟ หรือเซฟเสียหาย');
 }
-function afterLoad(){sel=null;tool=null;closeWin();closeBattle();closeGacha();uiParty=new Set();uiVol=new Set();uiVolFor=-1;refreshPanel();updTop();renderCard();}
+function afterLoad(){closeSettle();sel=null;tool=null;closeWin();closeBattle();closeGacha();uiParty=new Set();uiVol=new Set();uiVolFor=-1;refreshPanel();updTop();renderCard();}
 function exportSave(){
  save(false);let raw='';try{raw=localStorage.getItem('bkkOutpost1')||'';}catch(e){}
  if(!raw){toast('ไม่มีข้อมูลให้ส่งออก');return;}
@@ -3564,7 +3580,7 @@ function toast(t){
 }
 function setTool(t){tool=t;ghost=null;const h=$('hint');
  if(!t){h.style.display='none';}
- else{h.style.display='block';h.textContent=t.type==='build'?'แตะ/คลิกเพื่อวาง '+D[t.id].n+' (Esc/คลิกขวา = ยกเลิก)':t.type==='path'?'ลากนิ้ว/คลิกเพื่อวางทางเดิน (฿10)':'แตะสิ่งก่อสร้างเพื่อรื้อ (คืน 50%)';}
+ else{h.style.display='block';h.textContent=t.type==='build'?'แตะ/คลิกเพื่อวาง '+D[t.id].n+' (Esc/คลิกขวา = ยกเลิก)':t.type==='path'?'ลากนิ้ว/คลิกเพื่อวางทางเดิน (฿10)':t.type==='move'?(t.b?'แตะ/คลิกตำแหน่งใหม่เพื่อย้าย '+t.b.d.n+' (ค่าย้าย ฿'+moveFee(t.b)+') • Esc = ยกเลิก':'แตะสิ่งก่อสร้างที่ต้องการย้ายตำแหน่ง'):'แตะสิ่งก่อสร้างเพื่อรื้อ (คืน 50%)';}
  refreshPanel();
 }
 function refreshPanel(){
@@ -3577,6 +3593,7 @@ function refreshPanel(){
   h+='<div class="chips">'+CATS.map(c=>'<div class="cc '+(uiCat===c.id?'on':'')+'" onclick="uiCat=\''+c.id+'\';refreshPanel()">'+c.i+' '+c.n+'</div>').join('')+
    '<div class="cc '+(tool&&tool.type==='path'?'on':'')+'" onclick="setTool(tool&&tool.type===\'path\'?null:{type:\'path\'})">🛤️ ทางเดิน</div>'+
    '<div class="cc '+(tool&&tool.type==='erase'?'on':'')+'" onclick="setTool(tool&&tool.type===\'erase\'?null:{type:\'erase\'})">🧹 รื้อ</div>'+
+    '<div class="cc '+(tool&&tool.type==='move'?'on':'')+'" onclick="setTool(tool&&tool.type===\'move\'?null:{type:\'move\',b:null})">🚚 ย้ายสิ่งก่อสร้าง</div>'+
    '<div class="cc" onclick="expandBase()">🗺️ ขยายอาณาเขต'+(function(){const e=EXPAND.find(x=>x.bs>G.BS);return e?' ('+G.BS+'→'+e.bs+' ฿'+fmt(e.m)+' 🔩'+e.s+' ⭐'+e.st+')':' (สูงสุด)';})()+'</div></div>';
   h+='<div class="grid">'+DEFS.filter(d=>d.c===uiCat).map(d=>{
    const lock=d.star>G.stars,poor=G.money<d.cost||G.scrap<d.scrap;
@@ -3586,8 +3603,9 @@ function refreshPanel(){
   if(sd)h+='<div class="note"><b>'+sd.icon+' '+sd.n+'</b> — '+descOf(sd)+'</div>';
  }else if(uiTab==='surv'){
   h+='<div class="note">ผู้รอดชีวิต '+G.survivors.length+'/'+popCap()+' คน • แตะชื่อเพื่อดูตัวละคร</div>';
+   {const pn=pendingSettle();if(pn.length)h+='<div class="row" style="border:1px solid #ffd24a;border-radius:9px;background:#2b2610" onclick="openSettle()"><div style="flex:1"><b style="color:#ffd24a">🏠 มีคำขอตั้งถิ่นฐานถาวร '+pn.length+' คน</b><br><span class="note">แตะเพื่อพิจารณาและเลือกบ้านพักให้</span></div></div>';}
   const mn={idle:'ว่าง',wander:'เดินเล่น',goto:'กำลังไปร้าน',use:'ใช้บริการ',bed:'พักฟื้น 💤',camp:'พักกลางลาน',hunt:'ล่าซอมบี้ ⚔️',return:'กลับฐาน',arrive:'เข้าร่วมฐาน',leave:'ย้ายออก',rescue:'วิ่งไปช่วยเพื่อน',carry:'แบกเพื่อนกลับฐาน',down:'หมดสติ 😵',carried:'ถูกหามส่ง',expgo:'ออกเดินทางสู่ดันเจี้ยน',petcare:'พาสัตว์เลี้ยงไปกิน/ชาร์จ 🐾',expedition:'ลุยดันเจี้ยน 🗡️'};
-  h+=G.survivors.map(s=>'<div class="row" onclick="selS('+s.id+')"><div style="min-width:112px"><b>'+s.name+'</b> '+(s.settled?'🏡':'')+'<br><span class="note">Lv.'+s.lvl+' '+JOBS30[s.jobId].ic+JOBS30[s.jobId].n+(canChange(s)?' 🔔':'')+'</span></div>'+
+  h+=G.survivors.map(s=>'<div class="row" onclick="selS('+s.id+')"><div style="min-width:112px"><b>'+s.name+(s.familyName?' '+s.familyName:'')+'</b> '+(s.settled?'🏡':s.wantsSettle?'<span style="color:#ffd24a">🏠!</span>':'')+(s.rel==='lover'?'💖':s.rel==='buddy'?'🤝':'')+'<br><span class="note">Lv.'+s.lvl+' '+JOBS30[s.jobId].ic+JOBS30[s.jobId].n+(canChange(s)?' 🔔':'')+'</span></div>'+
    '<div style="flex:1"><div class="bar"><i style="width:'+Math.round(s.hp/s.maxHp*100)+'%;background:#5fd06b"></i></div><div class="bar" style="margin-top:2px"><i style="width:'+Math.round(s.sta/s.maxSta*100)+'%;background:#4aa3ff"></i></div></div>'+
    '<div style="min-width:104px;text-align:right">'+(mn[s.mode]||s.mode)+'<br><span class="note">😊 '+Math.round(s.sat)+' • ฿'+fmt(s.credits)+'</span></div></div>').join('');
  }else if(uiTab==='combo'){
@@ -3617,6 +3635,287 @@ function pickBuild(id){
  if(d.star>G.stars){toast('🔒 ต้องการฐาน '+d.star+' ดาว');return;}
  setTool(tool&&tool.type==='build'&&tool.id===id?null:{type:'build',id});
 }
+
+/* ============ ระบบตั้งถิ่นฐานถาวร / ครอบครัว / ย้ายสิ่งก่อสร้าง ============ */
+const houseOf=s=>s.homeId?(bld(s.homeId)||null):null;
+const pendingSettle=()=>G.survivors.filter(s=>s.wantsSettle&&!s.settled);
+const compat=(a,b)=>(PERS_OK[a.pers]||[]).includes(b.pers)||(PERS_OK[b.pers]||[]).includes(a.pers);
+function pickFam(){const used=new Set(G.survivors.map(x=>x.familyName));const pool=FAMS.filter(f=>!used.has(f));return pick(pool.length?pool:FAMS);}
+function ensureFam(s){
+ if(s.pers===undefined)s.pers=pick(PERS).k;
+ if(!s.rel)s.rel='single';
+ if(s.partnerId===undefined)s.partnerId=null;
+ if(s.familyName===undefined)s.familyName=null;
+ if(typeof s.aff!=='number')s.aff=0;
+ if(!s.bond)s.bond={};
+ if(s.title===undefined)s.title=null;
+ if(!s.gen)s.gen=1;
+ if(!s.kin)s.kin={parents:[],children:[]};
+ if(s.settleCd===undefined)s.settleCd=0;
+ if(s.settled){s.settledOnce=true;if(!s.familyName)s.familyName=pickFam();if(!s.title&&s.role)s.title=pick(TITLES[s.role.k]||['ผู้ตั้งหลักแหล่ง']);}
+}
+function houseName(b){
+ const o=b.mem&&b.mem[0]!=null?sv(b.mem[0]):null;
+ const n=G.buildings.filter(x=>x.d.house).sort((a,c)=>a.uid-c.uid).indexOf(b)+1;
+ return (o&&o.familyName?'บ้านตระกูล'+o.familyName:'บ้านพักผู้รอดชีวิต')+' (หลังที่ '+n+')';
+}
+function vacateHouse(s){
+ const h=s.homeId?bld(s.homeId):null;s.homeId=null;
+ if(!h||!h.mem)return;
+ const i=h.mem.indexOf(s.id);if(i<0)return;
+ h.mem[i]=null;
+ if(i===0){for(let k=1;k<4;k++)if(h.mem[k]!=null){h.mem[0]=h.mem[k];h.mem[k]=null;break;}h.resident=h.mem[0];}
+}
+function fixHomes(){
+ for(const b of G.buildings){
+  if(!b.d.house)continue;
+  if(!b.mem)b.mem=[b.resident==null?null:b.resident,null,null,null];
+  for(let i=0;i<4;i++){const id=b.mem[i];if(id==null)continue;const s=sv(id);if(!s){b.mem[i]=null;continue;}s.homeId=b.uid;}
+  if(b.mem[0]==null){const k=b.mem.findIndex(x=>x!=null);if(k>0){b.mem[0]=b.mem[k];b.mem[k]=null;}}
+  b.resident=b.mem[0];
+ }
+}
+/* ----- ความผูกพัน: สะสมเมื่อผู้ตั้งถิ่นฐานแล้ว 2 คนออกปาร์ตี้/ลุยดันเจี้ยน/พักใกล้กัน/อยู่บ้านเดียวกัน ----- */
+const posOf=s=>(s.mode==='bed'&&s.bed)?{x:s.bed.x,y:s.bed.y}:{x:s.x,y:s.y};
+const RESTM=['bed','camp','idle','wander','use'];
+function famTick(dt){
+ G.fT=(G.fT||0)+dt;if(G.fT<1)return;const d=G.fT;G.fT=0;
+ const S=G.survivors;
+ for(const s of S)if(s.pers===undefined||!s.bond)ensureFam(s);
+ const H=S.filter(s=>s.settled&&s.mode!=='leave'&&s.mode!=='arrive');
+ for(let i=0;i<H.length;i++)for(let j=i+1;j<H.length;j++){
+  const a=H[i],b=H[j];let r=0;
+  if(a.party&&a.party===b.party)r+=.32;
+  if(a.mode==='expedition'&&b.mode==='expedition')r+=.3;
+  else if(a.mode==='hunt'&&b.mode==='hunt'&&a.out&&b.out&&Math.hypot(a.x-b.x,a.y-b.y)<9)r+=.15;
+  if(a.homeId&&a.homeId===b.homeId)r+=.05;
+  if(RESTM.includes(a.mode)&&RESTM.includes(b.mode)){const pa=posOf(a),pb=posOf(b);if(Math.hypot(pa.x-pb.x,pa.y-pb.y)<4)r+=.09;}
+  if(r<=0)continue;
+  if(compat(a,b))r*=1.35;
+  const ca=a.partnerId!=null&&a.partnerId!==b.id,cb=b.partnerId!=null&&b.partnerId!==a.id;
+  if(ca||cb)r*=.25;else if(a.partnerId===b.id)r*=1.5;
+  const v=Math.min(100,(a.bond[b.id]||0)+r*d*.45);a.bond[b.id]=v;b.bond[a.id]=v;
+ }
+ for(const s of S){
+  if(s.partnerId!=null&&!sv(s.partnerId)){s.partnerId=null;s.rel='single';}
+  let m=0;
+  if(s.partnerId!=null)m=s.bond[s.partnerId]||0;
+  else for(const k in s.bond){if(!sv(+k)){delete s.bond[k];continue;}if(s.bond[k]>m)m=s.bond[k];}
+  s.aff=m;
+ }
+ // คู่หู: คนโสดที่ตั้งถิ่นฐานแล้ว 2 คนที่ผูกพัน ≥ BOND_BUDDY
+ const cand=[];
+ for(const a of H){if(a.rel!=='single')continue;for(const k in a.bond){const b=sv(+k);if(!b||!b.settled||b.rel!=='single'||b.id<=a.id)continue;if(a.bond[k]>=BOND_BUDDY)cand.push([a.bond[k],a,b]);}}
+ cand.sort((x,y)=>y[0]-x[0]);
+ for(const [v,a,b] of cand){
+  if(a.rel!=='single'||b.rel!=='single')continue;
+  a.rel=b.rel='buddy';a.partnerId=b.id;b.partnerId=a.id;a.aff=b.aff=v;
+  toast('🤝 '+a.name+' และ '+b.name+' กลายเป็นคู่หูกันแล้ว! (เปิดการ์ดตัวละครเพื่อชวนย้ายเข้าบ้านร่วมกัน)');
+  flt(a.x,a.y,'🤝 คู่หู','#ff9ad0');flt(b.x,b.y,'🤝 คู่หู','#ff9ad0');SFX.play('lvl');
+ }
+ for(const a of H){
+  if(a.rel!=='buddy'||a.partnerId==null||a.id>a.partnerId)continue;
+  const b=sv(a.partnerId);if(!b||!b.settled||b.rel!=='buddy')continue;
+  if((a.bond[b.id]||0)>=BOND_LOVER){a.rel=b.rel='lover';toast('💖 '+a.name+' และ '+b.name+' เป็นคู่รักกันแล้ว! (ระบบแต่งงานและสร้างทายาทจะมาในอัปเดตถัดไป 💍)');flt(a.x,a.y,'💖','#ff6aa8');flt(b.x,b.y,'💖','#ff6aa8');}
+ }
+}
+function joinPartner(sid){
+ const s=sv(sid);if(!s||!s.settled||s.partnerId==null)return;
+ const p=sv(s.partnerId);if(!p||!p.settled){toast('คู่หูยังไม่ได้ตั้งถิ่นฐาน');return;}
+ const h=houseOf(p);if(!h||!h.mem){toast('คู่หูยังไม่มีบ้าน');return;}
+ if(h.mem.includes(s.id)){toast('อยู่บ้านเดียวกันอยู่แล้ว');return;}
+ if(h.mem[0]!==p.id||h.mem[1]!=null){toast('ช่องคู่หูร่วมบ้านของบ้านหลังนั้นไม่ว่าง');return;}
+ if(s.mode==='bed'){relBed(s);s.mode='idle';s.path=null;}
+ vacateHouse(s);
+ h.mem[1]=s.id;s.homeId=h.uid;s.sat=Math.min(100,s.sat+3);p.sat=Math.min(100,p.sat+3);
+ flt(s.x,s.y,'💞','#ff9ad0');toast('💞 '+s.name+' ย้ายเข้าอยู่ร่วมบ้านกับ '+p.name+' ('+houseName(h)+')');
+ recalc();renderCard();
+}
+/* ----- คำขอตั้งถิ่นฐาน ----- */
+function settleAsk(s){
+ toast('🏠 '+s.name+' ประสงค์จะตั้งถิ่นฐานถาวรในฐานของเรา!');SFX.play('lvl');updSetBar();
+}
+function updSetBar(){
+ const el=$('setBar');if(!el)return;
+ const L=pendingSettle();
+ if(!L.length||coverOn){el.style.display='none';el.dataset.k='';return;}
+ const key=L[0].id+'|'+L.length;
+ if(el.dataset.k!==key){el.dataset.k=key;
+  el.innerHTML='<span style="color:#ffd24a">🏠</span> '+L[0].name+' ประสงค์จะตั้งถิ่นฐานถาวรในฐานของเรา!'+(L.length>1?' <span style="font-weight:400">(+อีก '+(L.length-1)+' คน)</span>':'')+'<div class="note" style="color:#d9c47a;margin:2px 0 0;font-weight:400">แตะเพื่อพิจารณา</div>';}
+ el.style.display='block';const P=$('panel');el.style.bottom=(62+(P&&P.classList.contains('show')?P.offsetHeight:0))+'px';
+}
+let uiSetSid=0,uiSetH=0;
+function openSettle(sid){
+ const L=pendingSettle();if(!L.length){toast('ยังไม่มีคำขอตั้งถิ่นฐาน');return;}
+ uiSetSid=(sid&&L.find(s=>s.id===sid))?sid:L[0].id;uiSetH=0;
+ renderSettle();$('swin').style.display='flex';
+}
+function closeSettle(){const w=$('swin');if(w)w.style.display='none';}
+function renderSettle(){
+ const L=pendingSettle();
+ if(!L.length){closeSettle();return;}
+ let s=L.find(x=>x.id===uiSetSid);if(!s){s=L[0];uiSetSid=s.id;}
+ const vac=G.buildings.filter(b=>b.d.house&&b.mem&&b.mem[0]==null);
+ if(!vac.find(b=>b.uid===uiSetH))uiSetH=0;
+ const pe=PERS.find(p=>p.k===s.pers)||PERS[0];
+ let h='<div class="gres" style="text-align:left"><span class="wx" onclick="closeSettle()">✕</span><h2 style="margin:0 0 4px;color:#ffd24a">🏠 คำขอตั้งถิ่นฐานถาวร</h2>';
+ h+='<div style="color:#ffe9a6;font-weight:700;margin-bottom:4px">'+s.name+' ประสงค์จะตั้งถิ่นฐานถาวรในฐานของเรา!</div>';
+ if(L.length>1)h+='<div class="chips">'+L.map(x=>'<div class="cc '+(x.id===s.id?'on':'')+'" onclick="uiSetSid='+x.id+';uiSetH=0;renderSettle()">'+x.name+'</div>').join('')+'</div>';
+ h+='<div class="det">'+rb(s.rar||'N')+' <b>'+s.name+(s.familyName?' '+s.familyName:'')+'</b> Lv.'+s.lvl+' '+JOBS30[s.jobId].ic+JOBS30[s.jobId].n+'<br>'+(gOf(s)==='F'?'♀ หญิง':'♂ ชาย')+' • '+pe.ic+' '+pe.n+' • 😊 พอใจ '+Math.round(s.sat)+'/100'+(s.title?'<br>🏷️ ฉายาเดิม: «'+s.title+'»':'')+'<br><span class="note">ภูมิหลัง: '+s.bg+'</span></div>';
+ h+='<div class="note">'+(s.settledOnce?'เคยตั้งถิ่นฐานมาแล้ว — ฉายาเดิมยังอยู่ (ไม่รับของขวัญซ้ำ) • ':'เมื่ออนุมัติ: 🏷️ ได้ฉายาประจำตัว • 🎁 ของขวัญพิเศษให้ฐาน (เงินก้อนโต / ชื่อเสียงฐาน / ไอเทมใหม่ในร้านค้า) • +10 HP +1.5 ATK +1 DEF • ')+'🔒 จะไม่ย้ายหนีจากเมืองอีก • 🗺️ เลือกพาไปบุกเบิกเขตใหม่ได้</div>';
+ h+='<div class="note" style="margin-top:6px"><b>เลือก "บ้านพักผู้รอดชีวิต" ที่ยังว่าง</b> (ช่องเจ้าบ้านว่าง)</div>';
+ if(vac.length){
+  h+=vac.map(b=>'<div class="hrow '+(b.uid===uiSetH?'on':'')+'" onclick="uiSetH='+b.uid+';renderSettle()"><div style="min-width:28px;font-size:18px">'+(b.uid===uiSetH?'✅':'⬜')+'</div><div style="flex:1"><b>🏠 '+houseName(b)+'</b><br><span class="note">ตำแหน่ง ('+b.x+','+b.y+') • 🏠 เจ้าบ้านว่าง • 💞 คู่หูร่วมบ้าน '+(b.mem[1]!=null?'มีแล้ว':'ว่าง')+' • 🔒 ทายาท ×2 (อนาคต)</span></div></div>').join('');
+ }else{
+  h+='<div class="det" style="color:#ff9a7a">ยังไม่มีบ้านพักผู้รอดชีวิตที่ว่าง — สร้างเพิ่มที่ 🔨 ก่อสร้าง → ที่พักและพยาบาล (฿'+fmt(D[4].cost)+' 🔩'+D[4].scrap+')</div><div class="chips"><button class="btn" onclick="closeSettle();uiTab=\'build\';uiCat=\'rest\';refreshPanel()">🔨 ไปสร้างบ้านพัก</button></div>';
+ }
+ h+='<div class="chips" style="margin-top:8px"><button class="btn" style="background:#ffd24a;color:#201400;border-color:#ffe08a" onclick="doSettle()">✅ อนุมัติ</button><button class="btn" onclick="declineSettle()">⏳ ยังก่อน</button></div></div>';
+ $('sc').innerHTML=h;
+}
+function declineSettle(){
+ const s=sv(uiSetSid);if(!s)return;
+ s.wantsSettle=false;s.settleCd=G.t+300;s.sat=Math.min(s.sat,74);say(s,'ไว้ก่อนก็ได้นะ...',3);
+ toast('⏳ '+s.name+' รอต่อไปก่อน (จะขอใหม่ภายหลัง)');updSetBar();uiSetH=0;renderSettle();
+}
+function settleGift(s){
+ let k=Math.random(),kind=k<.4?'cash':k<.75?'fame':'shop';
+ if(kind==='shop'&&(G.shopUp||0)>=3)kind='cash';
+ if(kind==='cash'){const m=Math.round(700+G.day*45+rnd(0,500));G.money+=m;G.fame=(G.fame||0)+2;return '💰 เงินก้อนโต ฿'+fmt(m)+' + ชื่อเสียงฐาน +2';}
+ if(kind==='fame'){const f=ri(6,9);G.fame=(G.fame||0)+f;return '🌟 คะแนนชื่อเสียงฐาน +'+f+' (Appeal เพิ่มขึ้น)';}
+ G.shopUp=(G.shopUp||0)+1;G.fame=(G.fame||0)+2;return '🛍️ ปลดล็อกไอเทมใหม่ในร้านค้า (ระดับสินค้า +1) + ชื่อเสียงฐาน +2';
+}
+function doSettle(){
+ const s=sv(uiSetSid),b=bld(uiSetH);
+ if(!s||!s.wantsSettle||s.settled)return;
+ if(!b||!b.d.house){toast('เลือกบ้านพักผู้รอดชีวิตที่ว่างก่อน');return;}
+ if(!b.mem||b.mem[0]!=null){toast('บ้านหลังนี้มีเจ้าบ้านแล้ว');uiSetH=0;renderSettle();return;}
+ const first=!s.settledOnce;
+ b.mem[0]=s.id;b.resident=s.id;s.homeId=b.uid;s.settled=true;s.wantsSettle=false;s.settledOnce=true;s.path=null;
+ if(!s.familyName)s.familyName=pickFam();
+ s.role=ROLES[G.survivors.filter(x=>x.settled).length%ROLES.length];
+ let gt='';
+ if(first){
+  s.title=pick(TITLES[s.role.k]||['ผู้ตั้งหลักแหล่ง']);
+  s.maxHp+=10;s.hp+=10;s.atk+=1.5;s.def+=1;
+  gt=settleGift(s);
+ }
+ s.sat=Math.min(100,s.sat+5);
+ for(let i=0;i<16;i++)G.parts.push({x:b.x+b.d.w/2+rnd(-.6,.6),y:b.y+b.d.h/2+rnd(-.6,.6),z:2,vx:rnd(-1,1),vy:rnd(-1,1),vz:rnd(6,14),life:1,col:'#ffd24a',sz:2.5,b:3});
+ flt(s.x,s.y,'🏡 ตั้งถิ่นฐานถาวร!','#ffd27a');say(s,'บ้านหลังนี้ของฉันแล้ว! 🥹',4);SFX.play('lvl');
+ toast('🏡 '+s.name+(s.title?' «'+s.title+'»':'')+' ย้ายเข้า '+houseName(b)+'! โบนัสเมือง: '+s.role.n+' ('+s.role.t+')');
+ if(gt)toast('🎁 ของขวัญให้ฐาน: '+gt);
+ recalc();updSetBar();
+ const rest=pendingSettle();
+ if(rest.length){uiSetSid=rest[0].id;uiSetH=0;renderSettle();}else closeSettle();
+ updTop();renderCard();
+}
+function drawSettleIcon(c,x,y,z,t){
+ const r=11*Math.max(.85,z);
+ c.save();c.translate(x,y);
+ const g=c.createRadialGradient(0,0,2,0,0,r*1.9);g.addColorStop(0,'rgba(255,214,90,'+(.6+Math.sin(t*5)*.2)+')');g.addColorStop(1,'rgba(255,214,90,0)');
+ c.fillStyle=g;c.beginPath();c.arc(0,0,r*1.9,0,7);c.fill();
+ c.fillStyle='#2b2108';c.strokeStyle='#ffd24a';c.lineWidth=1.8;c.beginPath();c.arc(0,0,r,0,7);c.fill();c.stroke();
+ c.fillStyle='#ffc933';c.beginPath();c.moveTo(0,-r*.66);c.lineTo(r*.74,-r*.05);c.lineTo(r*.54,-r*.05);c.lineTo(r*.54,r*.56);c.lineTo(-r*.54,r*.56);c.lineTo(-r*.54,-r*.05);c.lineTo(-r*.74,-r*.05);c.closePath();c.fill();
+ c.fillStyle='#8a5a00';c.fillRect(-r*.14,r*.14,r*.28,r*.42);
+ c.restore();
+}
+/* ----- ข้อมูลในการ์ด ----- */
+function famHtml(s){
+ const pe=PERS.find(p=>p.k===s.pers)||PERS[0],h=houseOf(s),p=s.partnerId!=null?sv(s.partnerId):null;
+ const slot=h&&h.mem?h.mem.indexOf(s.id):-1;
+ let best=null;if(!p&&s.bond)for(const k in s.bond){const o=sv(+k);if(o&&(!best||s.bond[k]>best.v))best={n:o.name,v:s.bond[k]};}
+ let o='<div class="det" style="margin:5px 0">';
+ if(s.title)o+='🏷️ ฉายา: <b style="color:#ffd24a">«'+s.title+'»</b><br>';
+ o+='🏠 ที่อยู่อาศัย: '+(h?'<b>'+houseName(h)+'</b> • '+(HOUSE_SLOTS[slot]?HOUSE_SLOTS[slot].n:''):s.settled?'<span style="color:#ff9a7a">ไร้บ้าน</span>':s.wantsSettle?'<span style="color:#ffd24a">รอการอนุมัติตั้งถิ่นฐาน</span>':'ยังไม่มีที่อยู่ถาวร')+'<br>';
+ o+='👪 นามสกุลครอบครัว: <b>'+(s.familyName||'—')+'</b><br>';
+ o+='👤 เพศ/บุคลิก: '+(gOf(s)==='F'?'♀ หญิง':'♂ ชาย')+' • '+pe.ic+' '+pe.n+'<br>';
+ o+='💞 ความสัมพันธ์: <b>'+(REL_N[s.rel]||'โสด')+'</b>'+(p?' ❤ '+p.name:'')+(best&&best.v>=5?' <span class="note">(สนิทกับ '+best.n+' '+Math.floor(best.v)+')</span>':'')+'<br>';
+ o+='ความผูกพัน <b>'+Math.floor(s.aff||0)+'/100</b><div class="bar" style="margin-top:2px"><i style="width:'+Math.floor(s.aff||0)+'%;background:linear-gradient(90deg,#ff8ac8,#ff4f8b)"></i></div>';
+ if(h&&h.mem)o+='<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">'+HOUSE_SLOTS.map((sl,i)=>{const id=h.mem[i],m=id!=null?sv(id):null;return '<span class="note" style="border:1px solid #3a4565;border-radius:6px;padding:1px 5px;margin:0">'+(m?sl.ic+' '+m.name:sl.on?sl.ic+' ว่าง':'🔒 '+sl.n)+'</span>';}).join('')+'</div>';
+ return o+'</div>';
+}
+function houseHtml(b){
+ if(!b.mem)return '';
+ let h='<div class="note"><b>🏠 '+houseName(b)+'</b></div><div class="st" style="grid-template-columns:1fr">';
+ HOUSE_SLOTS.forEach((sl,i)=>{const id=b.mem[i],m=id!=null?sv(id):null;
+  h+='<span>'+sl.ic+' '+sl.n+(sl.fut?' <span class="note">(อนาคต: '+sl.fut+')</span>':'')+': <b>'+(m?m.name+(m.familyName?' '+m.familyName:''):sl.on?'<span style="color:#8f99b3">ว่าง</span>':'🔒 ยังไม่เปิดใช้')+'</b></span>';});
+ return h+'</div>';
+}
+function cardActHtml(s){
+ let h='';
+ if(s.wantsSettle&&!s.settled)h+='<button class="btn ping" style="border-color:#ffd24a;color:#ffd24a" onclick="openSettle('+s.id+')">🏠 พิจารณาคำขอตั้งถิ่นฐาน</button>';
+ if(s.settled&&s.partnerId!=null){
+  const p=sv(s.partnerId);
+  if(p&&p.settled){
+   const ph=houseOf(p),mh=houseOf(s);
+   if(ph&&ph.mem&&!ph.mem.includes(s.id)&&ph.mem[0]===p.id&&ph.mem[1]==null)h+='<button class="btn" onclick="joinPartner('+s.id+')">💞 ย้ายเข้าบ้านคู่หู</button>';
+   if(mh&&mh.mem&&mh.mem[0]===s.id&&mh.mem[1]==null&&!mh.mem.includes(p.id))h+='<button class="btn" onclick="joinPartner('+p.id+')">💞 ชวนคู่หูมาอยู่ด้วย</button>';
+  }
+ }
+ return h;
+}
+/* ----- ย้ายสิ่งก่อสร้าง ----- */
+const moveFee=b=>Math.max(20,Math.round(b.d.cost*.08/10)*10);
+function canMoveB(b){
+ if(b.free){toast('🔫 ป้อมปืนเฝ้าประตูเป็นของส่วนกลาง ย้ายไม่ได้');return false;}
+ if(b.occ.some(o=>o!==null)||b.users.length||G.survivors.some(s=>s.tb===b)){toast('มีคนใช้งาน/กำลังมาใช้ — ย้ายไม่ได้ตอนนี้');return false;}
+ return true;
+}
+function canMoveTo(b,x,y,quiet){
+ const d=b.d;
+ for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++)occ[b.y+j][b.x+i]=null;
+ let ok=false;
+ try{ok=canPlace(d,x,y,quiet);}finally{for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++)occ[b.y+j][b.x+i]=b;}
+ return ok;
+}
+function startMove(b){
+ if(!b||!canMoveB(b))return;
+ sel={t:'b',o:b};setTool({type:'move',b});
+}
+function moveTap(tx,ty){
+ if(!tool||tool.type!=='move')return;
+ if(!tool.b){
+  const o=inBase(tx,ty)&&occ[ty]&&occ[ty][tx];
+  if(!o){toast('แตะที่สิ่งก่อสร้างที่ต้องการย้าย');return;}
+  if(!canMoveB(o))return;
+  tool.b=o;sel={t:'b',o};renderCard();setTool(tool);return;
+ }
+ moveBuilding(tool.b,tx,ty);
+}
+function moveBuilding(b,x,y){
+ if(!G.buildings.includes(b)||!canMoveB(b))return false;
+ if(x===b.x&&y===b.y){toast('ตำแหน่งเดิม — แตะที่ใหม่');return false;}
+ const fee=moveFee(b);
+ if(G.money<fee){toast('เงินไม่พอค่าย้าย ฿'+fee);return false;}
+ if(!canMoveTo(b,x,y,false))return false;
+ G.money-=fee;G.today.spend+=fee;
+ b.x=x;b.y=y;rebuildOcc();
+ for(let j=0;j<b.d.h;j++)for(let i=0;i<b.d.w;i++)delete G.paths[(x+i)+','+(y+j)];
+ for(const s of G.survivors)if(['goto','hunt','return','arrive','rescue','carry','wander','camp','patrol'].includes(s.mode))s.path=null;
+ for(let i=0;i<12;i++)G.parts.push({x:x+b.d.w/2+rnd(-.5,.5),y:y+b.d.h/2+rnd(-.5,.5),z:2,vx:rnd(-1,1),vy:rnd(-1,1),vz:rnd(6,14),life:.8,col:'#cfc7b8',sz:2.5,b:3});
+ recalc();SFX.play('click');toast('🚚 ย้าย '+b.d.n+' แล้ว (฿'+fee+')');
+ setTool(null);sel={t:'b',o:b};renderCard();
+ return true;
+}
+
+const UPD_VER='2026-12-21-settle';
+const UPD_LIST=[
+ ['🏠','ระบบตั้งถิ่นฐานถาวร','พอใจ ≥ 80 จะมีไอคอนบ้านสีทองเหนือหัว แตะเพื่ออนุมัติและเลือกบ้านพักที่ว่าง ได้ฉายาประจำตัว + ของขวัญพิเศษให้ฐาน'],
+ ['🔒','ผู้ตั้งถิ่นฐานไม่ย้ายหนี','ตัวละครที่ตั้งถิ่นฐานแล้วจะไม่ออกจากเมือง และเลือกพาไปบุกเบิกเขตใหม่ใน กทม. ได้'],
+ ['👪','บ้านพัก 4 ช่อง (เตรียมระบบครอบครัว)','เจ้าบ้าน + คู่หูร่วมบ้าน เปิดใช้แล้ว ช่องคู่สมรส/ทายาท 2 ช่องรอเปิดในอนาคต'],
+ ['💞','ความผูกพัน & ความสัมพันธ์','ออกปาร์ตี้ ลุยดันเจี้ยน หรือพักใกล้กันจะสะสมความผูกพัน → คู่หู → คู่รัก ดูได้ในการ์ดตัวละคร'],
+ ['🚚','ย้ายสิ่งก่อสร้างได้แล้ว','กด "🚚 ย้ายตำแหน่ง" ในการ์ดอาคาร หรือชิป "ย้ายสิ่งก่อสร้าง" ในแท็บก่อสร้าง (ค่าย้ายประมาณ 8%)'],
+ ['📢','ดูรายการอัปเดตได้ตลอด','กดปุ่ม "📢 อัปเดต" ที่แถบด้านบน']
+];
+function showUpdates(force){
+ let seen='';try{seen=localStorage.getItem('bkkUpdSeen')||'';}catch(e){}
+ if(!force&&seen===UPD_VER)return;
+ $('uc').innerHTML='<h2>📢 มีอะไรใหม่</h2><div class="note">อัปเดตล่าสุด: ระบบตั้งถิ่นฐาน ครอบครัว และย้ายสิ่งก่อสร้าง</div>'+
+  UPD_LIST.map(u=>'<div class="ui"><div class="ic">'+u[0]+'</div><div><b>'+u[1]+'</b><div class="note" style="margin:2px 0 0">'+u[2]+'</div></div></div>').join('')+
+  '<div style="text-align:right;margin-top:8px"><button class="btn" style="background:var(--ac);color:#201400" onclick="closeUpdates()">เข้าใจแล้ว ลุยเลย!</button></div>';
+ $('uwin').style.display='flex';
+}
+function closeUpdates(){$('uwin').style.display='none';try{localStorage.setItem('bkkUpdSeen',UPD_VER);}catch(e){}}
 function selS(id){const s=sv(id);if(!s)return;sel={t:'s',o:s};centerOn(s.x,s.y);renderCard();}
 const MODEN={idle:'ว่าง',wander:'เดินเล่น',goto:'กำลังไปใช้บริการ',use:'ใช้บริการ',bed:'พักฟื้น',camp:'พักกลางลาน',hunt:'ล่าซอมบี้',return:'กลับฐาน',arrive:'เข้าร่วมฐาน',leave:'ย้ายออก',rescue:'วิ่งไปช่วยเพื่อน',carry:'แบกเพื่อน',down:'หมดสติ',carried:'ถูกหามส่ง',patrol:'พร้อมออกลาดตระเวน',muster:'รวมพลที่ประตู',expgo:'ออกเดินทางสู่ดันเจี้ยน',petcare:'พาสัตว์เลี้ยงไปกิน/ชาร์จ 🐾',expedition:'ลุยดันเจี้ยน 🗡️'};
 function renderCard(){
@@ -3625,12 +3924,12 @@ function renderCard(){
  let dyn='';
  if(sel.t==='s'){
   const s=sel.o;if(!G.survivors.includes(s)){sel=null;C.style.display='none';C.dataset.key='';return;}
-  const j=JOBS30[s.jobId],cc=canChange(s),key='s'+s.id+'|'+s.jobId+'|'+(cc?1:0);
+  const j=JOBS30[s.jobId],cc=canChange(s),key='s'+s.id+'|'+s.jobId+'|'+(cc?1:0)+'|'+(s.title||'')+'|'+(s.familyName||'');
   if(C.dataset.key!==key){C.dataset.key=key;
-   C.innerHTML='<span class="x" onclick="sel=null;renderCard()">✕</span><h3>'+rb(s.rar||'N')+' '+(gOf(s)==='F'?'<span style="color:#ff8ac8">♀</span>':'<span style="color:#6ab8ff">♂</span>')+' '+s.name+' <span class="note">'+j.ic+' '+j.n+' • T'+j.t+'</span></h3><div class="note">ภูมิหลัง: '+s.bg+'</div><div id="cardDyn"></div>'+
-    '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn" onclick="openGifts('+s.id+')">🎁 มอบไอเทม</button><button class="btn '+(cc?'ping':'')+'" onclick="openJobs('+s.id+')">🎓 อาชีพ'+(cc?' 🔔':'')+'</button></div>';}
+   C.innerHTML='<span class="x" onclick="sel=null;renderCard()">✕</span><h3>'+rb(s.rar||'N')+' '+(gOf(s)==='F'?'<span style="color:#ff8ac8">♀</span>':'<span style="color:#6ab8ff">♂</span>')+' '+s.name+(s.familyName?' '+s.familyName:'')+' <span class="note">'+j.ic+' '+j.n+' • T'+j.t+'</span></h3>'+(s.title?'<div class="note" style="color:#ffd24a;margin:0 0 2px">«'+s.title+'»</div>':'')+'<div class="note">ภูมิหลัง: '+s.bg+'</div><div id="cardDyn"></div>'+
+    '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn" onclick="openGifts('+s.id+')">🎁 มอบไอเทม</button><button class="btn '+(cc?'ping':'')+'" onclick="openJobs('+s.id+')">🎓 อาชีพ'+(cc?' 🔔':'')+'</button></div><div id="cardAct" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"></div>';}
   const e=s.eq,jm=Math.floor(s.mast[s.jobId]||0);
-  dyn='<div class="note">สถานะ: <b style="color:#ffd27a">'+(MODEN[s.mode]||s.mode)+'</b>'+(s.settled?' • 🏡 '+s.role.n+' ('+s.role.t+')':s.wantsSettle?' • อยากย้ายเข้าถาวร!':'')+'</div>'+
+  dyn='<div class="note">สถานะ: <b style="color:#ffd27a">'+(MODEN[s.mode]||s.mode)+'</b>'+(s.settled&&s.role?' • 🏡 '+s.role.n+' ('+s.role.t+')':s.wantsSettle?' • อยากตั้งถิ่นฐานถาวร!':'')+'</div>'+famHtml(s)+
    '<div class="bar" style="margin:3px 0"><i style="width:'+Math.round(s.hp/s.maxHp*100)+'%;background:#5fd06b"></i></div><div class="bar"><i style="width:'+Math.round(s.sta/s.maxSta*100)+'%;background:#4aa3ff"></i></div>'+
    '<div class="bar" style="margin-top:3px"><i style="width:'+Math.round(s.exp/expNeed(s.lvl)*100)+'%;background:#ffd24a"></i></div>'+
    '<div class="note">🎓 ความเชี่ยวชาญ '+(s.done[s.jobId]?'<b style="color:#ffd24a">★ Mastered</b>':jm+'%')+' • อาชีพที่เชี่ยวชาญ '+Object.keys(s.done).length+'/35</div><div class="bar"><i style="width:'+(s.done[s.jobId]?100:jm)+'%;background:#ff9a3a"></i></div>'+
@@ -3644,13 +3943,14 @@ function renderCard(){
   const key='b'+b.uid;
   if(C.dataset.key!==key){C.dataset.key=key;
    C.innerHTML='<span class="x" onclick="sel=null;renderCard()">✕</span><h3>'+b.d.icon+' '+b.d.n+'</h3><div class="note">'+descOf(b.d)+'</div><div id="cardDyn"></div>'+
-    '<button class="btn" style="margin-top:5px" onclick="demolish(sel.o)">🧹 รื้อ (คืน 50%)</button>';}
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px"><button class="btn" onclick="startMove(sel.o)">🚚 ย้ายตำแหน่ง</button><button class="btn" onclick="demolish(sel.o)">🧹 รื้อ (คืน 50%)</button></div>';}
   const cmb=G.combos.filter(k=>k.a===b||k.b===b).map(k=>k.c.n);
   dyn='<div class="note">ตัวคูณรายได้: <b style="color:#ffd27a">x'+b.cm.toFixed(2)+'</b>'+(cmb.length?' • คอมโบ: '+cmb.join(', '):'')+'</div>'+
-   (b.d.bed?'<div class="note">เตียง: '+b.occ.filter(x=>x!==null).length+'/'+b.d.bed.cap+(b.d.house?(b.resident?' • ผู้อาศัย: '+(sv(b.resident)?sv(b.resident).name:''):' • ว่าง รอผู้ย้ายเข้า'):'')+'</div>':'')+
+   (b.d.house?houseHtml(b):'')+(b.d.bed?'<div class="note">เตียง: '+b.occ.filter(x=>x!==null).length+'/'+b.d.bed.cap+'</div>':'')+
    (b.d.shop&&['weapon','armor','charm','black'].includes(b.d.shop)?'<div class="note">สินค้า: '+stockOf(b).map(e=>rb(rarOf(e.item))+' '+e.item.n+' ฿'+e.price).join(', ')+'</div>':'');
  }
  const d=$('cardDyn');if(d)d.innerHTML=dyn;
+ if(sel.t==='s'){const act=cardActHtml(sel.o),ac=$('cardAct');if(ac&&ac.dataset.h!==act){ac.innerHTML=act;ac.dataset.h=act;}}
  C.style.display='block';
 }
 
@@ -3760,6 +4060,7 @@ function giveGear(slot,idx,how){
  toast('🎁 มอบ '+it.n+' ให้ '+s.name);renderWin();renderCard();
 }
 function updTop(){
+ updSetBar();
  tutTick();
  $('tMoney').textContent='💰 '+fmt(G.money);$('tScrap').textContent='🔩 '+fmt(G.scrap)+(G.rare?' ⚙️'+G.rare:'')+(G.bp?' 📐'+G.bp:'');
  const bf=fb('atk')||fb('luck')||fb('exp')||fb('def')||fb('spd')?1:0;$('tBuff').style.display=(G.buff&&G.min<G.buff.until)?'':'none';if(G.buff)$('tBuff').textContent=G.buff.ic+' '+G.buff.n;
@@ -3781,6 +4082,7 @@ function doTool(tx,ty){
  else if(tool.type==='path'){
   if(!inBase(tx,ty)||occ[ty][tx])return;
   const k=tx+','+ty;if(G.paths[k])return;if(G.money<10)return;G.money-=10;G.today.spend+=10;G.paths[k]=1;recalc();
+ }else if(tool.type==='move'){moveTap(tx,ty);
  }else if(tool.type==='erase'){
   const k=tx+','+ty;
   if(inBase(tx,ty)&&occ[ty]&&occ[ty][tx])demolish(occ[ty][tx]);
@@ -3790,12 +4092,13 @@ function doTool(tx,ty){
 function handleTap(px,py,touch){
  if(tool){
   const t=tileAt(px,py);
-  if(tool.type==='build'){
+  if(tool.type==='build'||(tool.type==='move'&&tool.b)){
    if(touch&&!(ghost&&ghost.x===t.x&&ghost.y===t.y)){ghost=t;toast('แตะซ้ำที่ตำแหน่งเดิมเพื่อวางสิ่งก่อสร้าง');return;}
    ghost=t;doTool(t.x,t.y);
   }else{ghost=t;doTool(t.x,t.y);}
   return;
  }
+ for(const q of G.survivors)if(q.wantsSettle&&!q.settled&&q.mode!=='bed'&&q.mode!=='expedition'){const o=w2s(q.x,q.y);if(Math.hypot(o.x-px,(o.y-62*zoom)-py)<20*Math.max(.9,zoom)){openSettle(q.id);return;}}
  // เลือกตัวละคร / ตึก
  let best=null,bd=26;
  for(const s of G.survivors){if(s.mode==='bed'||s.mode==='expedition')continue;const q=w2s(s.x,s.y);const d=Math.hypot(q.x-px,(q.y-10*zoom)-py);if(d<bd){bd=d;best=s;}}
@@ -3846,7 +4149,7 @@ cv.addEventListener('contextmenu',e=>{e.preventDefault();setTool(null);});
 cv.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom*(e.deltaY<0?1.1:.91),e.clientX,e.clientY);},{passive:false});
 window.addEventListener('keydown',e=>{
  const k=e.key;
- if(k==='Escape'){closeWin();closeBattle();closeGacha();setTool(null);sel=null;renderCard();}
+ if(k==='Escape'){closeWin();closeBattle();closeGacha();closeSettle();closeUpdates();setTool(null);sel=null;renderCard();}
  else if(k===' '){G.speed=G.speed===0?1:0;e.preventDefault();}
  else if(k==='1'||k==='2'||k==='3')G.speed=+k;
  const sp=40;
@@ -3859,8 +4162,8 @@ window.addEventListener('resize',resize);
 /* ============ บันทึก/โหลด ============ */
 function save(manual){
  try{
-  const o={v:2,medals:G.medals,hall:G.hall,tut:G.tut,awN:G.awN,biome:G.biome,mat:G.mat,unlock:G.unlock,veh:G.veh,hordeDay:G.hordeDay,wx:G.wx,gate:G.gate,pity:G.pity,pulls:G.pulls,gstar:G.gstar,pets:G.pets.map(p=>{const c=Object.assign({},p);delete c.tr;delete c.spot;return c;}),petId:G.petId,autoFeed:G.autoFeed,dex:G.dex,rare:G.rare,bp:G.bp,festMonth:G.festMonth,buff:G.buff,dunDone:G.dunDone,money:G.money,scrap:G.scrap,min:G.min,day:G.day,BS:G.BS,rp:G.rp,discovered:G.discovered,ledger:G.ledger,today:G.today,bid:G.bid,sid:G.sid,t:G.t,paths:Object.keys(G.paths),bossDay:G.bossDay,
-   buildings:G.buildings.map(b=>({id:b.d.id,x:b.x,y:b.y,uid:b.uid,res:b.resident,fg:b.free?1:0})),
+  const o={v:2,fame:G.fame||0,shopUp:G.shopUp||0,medals:G.medals,hall:G.hall,tut:G.tut,awN:G.awN,biome:G.biome,mat:G.mat,unlock:G.unlock,veh:G.veh,hordeDay:G.hordeDay,wx:G.wx,gate:G.gate,pity:G.pity,pulls:G.pulls,gstar:G.gstar,pets:G.pets.map(p=>{const c=Object.assign({},p);delete c.tr;delete c.spot;return c;}),petId:G.petId,autoFeed:G.autoFeed,dex:G.dex,rare:G.rare,bp:G.bp,festMonth:G.festMonth,buff:G.buff,dunDone:G.dunDone,money:G.money,scrap:G.scrap,min:G.min,day:G.day,BS:G.BS,rp:G.rp,discovered:G.discovered,ledger:G.ledger,today:G.today,bid:G.bid,sid:G.sid,t:G.t,paths:Object.keys(G.paths),bossDay:G.bossDay,
+   buildings:G.buildings.map(b=>({id:b.d.id,x:b.x,y:b.y,uid:b.uid,res:b.resident,mem:b.mem||undefined,fg:b.free?1:0})),
    survivors:G.survivors.map(s=>{const c={};for(const k in s){if(['path','tb','rt','carry','bed','bubble','claimedBy','carriedBy','tz','remove','party','ico','talk','escort','cb','bf','sup','shd'].includes(k))continue;c[k]=s[k];}return c;})};
   localStorage.setItem('bkkOutpost1',JSON.stringify(o));if(manual)toast('💾 บันทึกเกมแล้ว');
  }catch(e){if(manual)toast('บันทึกไม่ได้ในเบราว์เซอร์นี้');}
@@ -3873,14 +4176,14 @@ function loadRaw(raw){
   newGame();
   Object.assign(G,{money:o.money,scrap:o.scrap,min:o.min,day:o.day,BS:o.v===1?({10:10,12:14,14:14,16:18,18:18}[o.BS]||10):o.BS,rp:o.rp,discovered:o.discovered||{},ledger:o.ledger||[],today:o.today||newLedger(),bid:o.bid,sid:o.sid,t:o.t||0,bossDay:o.bossDay||0});
   const off=o.v===1?4:0;updR();G.paths={};(o.paths||[]).forEach(k=>{if(!off){G.paths[k]=1;return;}const q=k.split(',');G.paths[(+q[0]+off)+','+(+q[1]+off)]=1;});
-  G.buildings=o.buildings.map(r=>{const d=D[r.id];return {uid:r.uid,d,x:r.x+off,y:r.y+off,occ:d.bed?new Array(d.bed.cap).fill(null):[],users:[],cm:1,resident:d.house?(r.res===undefined?null:r.res):undefined,free:r.fg?1:undefined};});
+  G.buildings=o.buildings.map(r=>{const d=D[r.id];return {uid:r.uid,d,x:r.x+off,y:r.y+off,occ:d.bed?new Array(d.bed.cap).fill(null):[],users:[],cm:1,resident:d.house?(r.res===undefined?null:r.res):undefined,mem:d.house?(Array.isArray(r.mem)?r.mem.slice(0,4):[r.res==null?null:r.res,null,null,null]):undefined,free:r.fg?1:undefined};});
   rebuildOcc();if(!G.buildings.some(b=>b.free))giveGateTurret();
-  G.survivors=o.survivors.map(s=>{if(!s.jobId){s.bg=typeof s.job==='string'?s.job:'-';s.jobId=1;}delete s.job;s.mast=s.mast||{};s.done=s.done||{};s.fav=s.fav||ri(1,6);s.gifted=s.gifted||{};Object.assign(s,{mode:'idle',path:null,bubble:null,x:GX+.5+rnd(-1.5,1.5),y:RC.y1-1.5-rnd(0,1.5),hp:Math.max(s.hp,s.maxHp*.5),thinkT:rnd(0,1),cd:0,swing:0,flash:0,out:false,visit:{}});return s;});
+  G.survivors=o.survivors.map(s=>{if(!s.jobId){s.bg=typeof s.job==='string'?s.job:'-';s.jobId=1;}delete s.job;s.mast=s.mast||{};s.done=s.done||{};s.fav=s.fav||ri(1,6);s.gifted=s.gifted||{};Object.assign(s,{mode:'idle',path:null,bubble:null,x:GX+.5+rnd(-1.5,1.5),y:RC.y1-1.5-rnd(0,1.5),hp:Math.max(s.hp,s.maxHp*.5),thinkT:rnd(0,1),cd:0,swing:0,flash:0,out:false,visit:{}});ensureFam(s);return s;});
   G.zombies=[];
   G.pity=o.pity||0;G.pulls=o.pulls||0;G.gstar=o.gstar||{};G.biome=BIO[o.biome]?o.biome:'home';G.mat=o.mat||{};G.unlock=o.unlock||{};G.veh=o.veh||[];G.hordeDay=o.hordeDay||0;G.wx=o.wx||null;G.gate={hp:o.gate?o.gate.hp:gateMax(),max:gateMax()};genProps();G.dex=o.dex||{};G.rare=o.rare||0;G.bp=o.bp||0;G.festMonth=o.festMonth||0;G.buff=o.buff||null;G.dunDone=o.dunDone||{};G.petId=o.petId||1;G.autoFeed=!!o.autoFeed;
   G.pets=(o.pets||[]).map(p=>Object.assign(p,{tr:[],spot:null,moving:false,x:GX+.5,y:RC.y1-2,muz:0}));
   G.medals=o.medals||0;G.hall=o.hall||{};G.tut=o.tut||{step:99};G.awN=o.awN||0;
-  recalc();centerOn(GX,GX);return true;
+  G.fame=o.fame||0;G.shopUp=o.shopUp||0;fixHomes();recalc();centerOn(GX,GX);return true;
  }catch(e){return false;}
 }
 
@@ -3931,7 +4234,7 @@ function toggleFull(){
  const cv=document.getElementById('cover'),play=document.getElementById('cvPlay'),nw=document.getElementById('cvNew');
  let has=false;try{has=!!localStorage.getItem('bkkOutpost1');}catch(e){}
  if(has){play.textContent='▶ เล่นต่อ';nw.style.display='';}
- function go(){SFX.unlock();coverOn=false;cv.classList.add('out');setTimeout(()=>cv.remove(),600);lastTs=performance.now();
+ function go(){SFX.unlock();coverOn=false;setTimeout(showUpdates,700);cv.classList.add('out');setTimeout(()=>cv.remove(),600);lastTs=performance.now();
   setTimeout(()=>toast(has?'🏙️ ยินดีต้อนรับกลับสู่ Bangkok Last Haven':'🏙️ ยินดีต้อนรับสู่ Bangkok Last Haven! แตะ "🔨 ก่อสร้าง" เพื่อเริ่มสร้างฐาน'),500);}
  play.onclick=go;
  nw.onclick=()=>{if(confirm('เริ่มเกมใหม่? ความคืบหน้าเดิมจะถูกลบ')){newGame();save(false);zoom=Math.min(1,Math.max(.6,W/950));centerOn(GX,GX);updTop();refreshPanel();has=false;go();}};
