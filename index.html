@@ -363,6 +363,7 @@ function eqSync(s){const o={};for(const sl in s.eq){const it=s.eq[sl];if(!it)con
 const BLD_CD=15;        // คูลดาวน์ตึกหลังเข้าใช้ (วินาที)
 const RET_HP=.45;       // HP ต่ำกว่านี้ = ถอยกลับฐานด่วน
 const RUSH=1.25;        // ถอยด่วนเดินเร็วขึ้น 25%
+const INC_CAP=1.6;   // เพดานตัวคูณรายได้ร้าน (คอมโบ x โบนัส) กันเงินเฟ้อ
 const LOOT_TAX=.3;      // เงินดรอปเข้ากองกลาง 30% (เข้ากระเป๋าตัวละคร 70%)
 const PET_CARE_AT=40, AF_AT=30, AF_FEE=10;
 const RAR_ORDER=['N','R','SR','SSR','UR','EX'];
@@ -790,7 +791,7 @@ function forgeOpt(s){
 const bcap=b=>b.d.w*b.d.h>1?3:2;
 function pay(s,b,price){
  const amt=Math.min(s.credits,price);if(amt<=0)return 0;
- s.credits-=amt;const inc=amt*(b?b.cm:1)*(1+G.bonus.income+(wxIs('sun')?.05:0));
+ s.credits-=amt;const inc=amt*Math.min(INC_CAP,(b?b.cm:1)*(1+G.bonus.income+(wxIs('sun')?.05:0)));
  SFX.play('buy');G.money+=inc;G.today.income+=inc;
  if(b)flt(b.x+b.d.w/2,b.y+b.d.h/2,'+฿'+fmt(inc),'#7dff8f');
  return amt;
@@ -1020,7 +1021,7 @@ function killZ(s,z){
  const d=G.dex[z.type]||(G.dex[z.type]={seen:1,kills:0});d.kills++;d.seen=1;
  if(t.ex)explode(z.x,z.y,z.atk*1.8,2.2);
  const rm=1+((z.dm||1)-1)*1.5;   // ยิ่งไกลฐาน ยิ่งดรอปเงิน/เศษเหล็ก/EXP เพิ่ม
- let cr=ri(t.cr[0],t.cr[1])*(1+totLuck(s)/100)*(1+G.bonus.loot+jp(s,'loot')+pBon(s,'loot')+fb('loot'))*(1+G.day*.03)*BIO[G.biome].loot*rm;
+ let cr=ri(t.cr[0],t.cr[1])*(1+totLuck(s)/100)*(1+G.bonus.loot+jp(s,'loot')+pBon(s,'loot')+fb('loot'))*(1+Math.min(G.day,40)*.03)*BIO[G.biome].loot*rm;
  const tax=cr*LOOT_TAX;cr-=tax;
  s.credits+=cr;s.mEarn=(s.mEarn||0)+cr+tax;G.money+=tax;G.today.tax+=tax;
  const sc=Math.round(ri(t.sc[0],t.sc[1])*(1+G.bonus.loot)*(hasSk(s,'scrap')?2:1)*BIO[G.biome].scr*rm);G.scrap+=sc;
@@ -1944,6 +1945,10 @@ function step(dt){
  G.t+=dt;G.min+=dt*10;
  const nd=Math.floor(G.min/1440)+1;
  if(nd>G.day){
+  {const up=Math.round((G.survivors.length*10+G.buildings.filter(b=>b.d.c!=='deco').length*5)*(1+Math.min(G.day,60)*.02)),pd=Math.min(G.money,up);
+   G.money-=pd;G.today.spend+=pd;
+   if(pd<up){for(const q of G.survivors)q.sat=Math.max(0,q.sat-3);toast('⚠️ เงินไม่พอค่าบำรุงฐาน (฿'+fmt(up)+') ผู้รอดชีวิตพอใจลดลง');}
+   else if(up>0)toast('🧾 ค่าบำรุงฐานรายวัน -฿'+fmt(up));}
   G.today.day=G.day;G.ledger.push(G.today);if(G.ledger.length>14)G.ledger.shift();G.today=newLedger();G.day=nd;addRep(REP.day);genBlack();if((nd-1)%30===0)awardsRun();
   toast('📒 สิ้นสุดวันที่ '+(nd-1)+' — ดูสรุปได้ที่ "บัญชีรายวัน"');
  }
@@ -3776,7 +3781,7 @@ function endHorde(){
   for(const s of G.survivors){if(inBaseXY(s.x,s.y)&&s.mode!=='down'){s.hp=Math.max(1,s.hp*.7);s.sat=Math.max(0,s.sat-10);}}
   toast('💥 ประตูฐานแตก! สูญเสีย ฿'+fmt(lm)+' 🔩'+ls+' และผู้รอดชีวิตขวัญเสีย');
  }else{
-  const m=1500+G.day*120,sc=80+G.day*6;G.money+=m;G.scrap+=sc;G.rare+=2;
+  const m=1500+Math.round(Math.sqrt(G.day)*450),sc=80+G.day*6;G.money+=m;G.scrap+=sc;G.rare+=2;
   for(const s of G.survivors)s.sat=Math.min(100,s.sat+10);
   toast('🛡️ ฐานรอดจากคืนฝูงซอมบี้! รางวัล ฿'+fmt(m)+' 🔩'+sc+' ⚙️2 • ความพอใจ +10');SFX.play('win');
  }
@@ -4068,7 +4073,7 @@ function declineSettle(){
 function settleGift(s){
  let k=Math.random(),kind=k<.4?'cash':k<.75?'fame':'shop';
  if(kind==='shop'&&(G.shopUp||0)>=3)kind='cash';
- if(kind==='cash'){const m=Math.round(700+G.day*45+rnd(0,500));G.money+=m;G.fame=(G.fame||0)+2;return '💰 เงินก้อนโต ฿'+fmt(m)+' + Appeal ฐาน +2';}
+ if(kind==='cash'){const m=Math.round(700+Math.sqrt(G.day)*150+rnd(0,500));G.money+=m;G.fame=(G.fame||0)+2;return '💰 เงินก้อนโต ฿'+fmt(m)+' + Appeal ฐาน +2';}
  if(kind==='fame'){const f=ri(6,9);G.fame=(G.fame||0)+f;return '🌟 Appeal ฐาน +'+f+' (ความดึงดูดเพิ่มขึ้น)';}
  G.shopUp=(G.shopUp||0)+1;G.fame=(G.fame||0)+2;return '🛍️ ปลดล็อกไอเทมใหม่ในร้านค้า (ระดับสินค้า +1) + Appeal ฐาน +2';
 }
@@ -4553,7 +4558,7 @@ function toggleFull(){
  document.getElementById('cvFs').onclick=toggleFull;
 })();
 /* ===== ระบบอัปเดตอัตโนมัติ: เช็กเวอร์ชันล่าสุดจากเซิร์ฟเวอร์ แล้วเซฟ + รีเฟรชให้เอง ===== */
-const BUILD_ID='20261221-121306';
+const BUILD_ID='20261221-124315';
 (function(){
  let busy=false;
  async function chk(){
