@@ -63,6 +63,14 @@ th{color:var(--ac)}
 #card .x{position:absolute;right:8px;top:4px;cursor:pointer;font-size:18px}
 .st{display:grid;grid-template-columns:1fr 1fr;gap:1px 10px;margin-top:4px}
 .st span b{color:var(--ac)}
+#bnrBox{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:11;width:min(560px,94vw);pointer-events:none}
+.bnr{pointer-events:auto;cursor:pointer;text-align:center;padding:8px 14px;border-radius:12px;background:linear-gradient(90deg,#2a0a0aee,#5a1010ee,#2a0a0aee);border:2px solid var(--bc,#ff4a3a);box-shadow:0 0 18px var(--bc,#ff4a3a);animation:bnrIn .35s,bnrPulse 1s infinite alternate}
+.bnr b{display:block;font-size:18px;color:#fff;letter-spacing:.3px}
+.bnr span{display:block;font-size:12px;color:#ffd0c0;margin-top:2px}
+@keyframes bnrIn{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+@keyframes bnrPulse{from{box-shadow:0 0 8px var(--bc,#ff4a3a)}to{box-shadow:0 0 22px var(--bc,#ff4a3a)}}
+body.bnr #toasts{margin-top:64px}
+@media(max-width:560px){#bnrBox{top:98px}}
 #toasts{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none;width:92vw}
 .toast{background:#0b0e16ee;border:1px solid var(--ac);border-radius:9px;padding:4px 12px;font-weight:600;font-size:13px;animation:fi .25s;text-align:center}
 @keyframes fi{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}
@@ -128,7 +136,7 @@ th{color:var(--ac)}
  #bottom button{padding:4px 2px;font-size:12px;min-width:54px}
  #panel{left:auto;right:0;width:min(540px,52vw);top:34px;bottom:36px;max-height:none;border-top:none;border-left:2px solid var(--ac);margin-bottom:env(safe-area-inset-bottom);padding-right:max(8px,env(safe-area-inset-right))}
  #card{top:36px;left:max(7px,env(safe-area-inset-left));max-height:calc(100vh - 80px)}
- #toasts{top:38px}#guide{top:38px;right:max(6px,env(safe-area-inset-right))}#hint{bottom:42px}
+ #toasts{top:38px}#bnrBox{top:38px}#guide{top:38px;right:max(6px,env(safe-area-inset-right))}#hint{bottom:42px}
  #winc,#xwc,#bwc,#gc{max-height:97vh}
  #cvBox{margin-top:0}#cvBox h1{font-size:clamp(30px,9vh,64px)}.cvTh{margin:6px 0 10px;font-size:15px}.cvHint{margin-top:8px}.cvBtn{padding:8px 22px;font-size:15px}
 }
@@ -223,6 +231,7 @@ th{color:var(--ac)}
 <div id="card"></div>
 <div id="setBar" onclick="openSettle()"></div>
 <div id="toasts"></div>
+<div id="bnrBox"></div>
 <div id="hint"></div>
 <div id="win"><div id="winc"></div></div>
 <div id="xwin"><div id="xwc"></div></div>
@@ -484,7 +493,7 @@ function updR(){const x0=(WORLD-G.BS)/2;RC={x0,y0:x0,x1:x0+G.BS,y1:x0+G.BS};}
 function newGame(){
  G={money:1500,scrap:60,min:7*60,day:1,speed:1,BS:10,buildings:[],bid:1,sid:1,survivors:[],zombies:[],paths:{},parts:[],floats:[],tracers:[],
   combos:[],discovered:{},rp:0,ledger:[],today:newLedger(),stars:1,rank:1,rep:0,rankReady:0,appeal:0,bonus:{income:0,loot:0,recruit:0,exp:0,heal:0},black:[],
-  t:0,zT:2,arrT:25,bossDay:0,rT:0,pets:[],strays:[],pity:0,pulls:0,gstar:{},biome:'home',mat:{},unlock:{},veh:[],gate:{hp:1000,max:1000},wx:null,horde:null,hordeDay:0,gateAtk:0,lastPull:null,strayT:50,petId:1,rare:0,bp:0,dex:{},exp:null,buff:null,festMonth:0,lastExp:null,dunDone:{},settleToast:{},lastStar:1,parties:[],pid:1,zones:[],rings:[],medals:0,hall:{},tut:{step:1},awN:0,sT:0,bT:0,autoFeed:false,fame:0,shopUp:0,fT:0};
+  t:0,zT:2,arrT:25,bossDay:0,rT:0,pets:[],strays:[],pity:0,pulls:0,gstar:{},biome:'home',mat:{},unlock:{},veh:[],gate:{hp:1000,max:1000},wx:null,horde:null,hordeDay:0,gateAtk:0,lastPull:null,strayT:50,petId:1,rare:0,bp:0,dex:{},exp:null,buff:null,festMonth:0,lastExp:null,dunDone:{},settleToast:{},lastStar:1,parties:[],pid:1,zones:[],rings:[],medals:0,hall:{},tut:{step:1},awN:0,sT:0,bT:0,autoFeed:false,fame:0,shopUp:0,fT:0,evtNext:4,evt:null};
  updR();genProps();rebuildOcc();genBlack();giveGateTurret();
  for(let i=0;i<3;i++){const s=mkS(GX+.5+rnd(-1.5,1.5),RC.y1-1.5-rnd(0,1.5));s.mode='idle';s.credits=ri(150,300);giveStarterGear(s);G.survivors.push(s);}
  recalc();centerOn(GX,GX);
@@ -832,12 +841,12 @@ function pickUse(s,opts,tot){
  goUse(s,opts[0][0]);
 }
 function decide(s){
- const hpf=s.hp/s.maxHp,stf=s.sta/s.maxSta,night=isNight();
- if(night?(hpf<.7||stf<.5):(hpf<.4||stf<.25)){if(goRest(s))return;}
+ const hpf=s.hp/s.maxHp,stf=s.sta/s.maxSta;
+ if(hpf<.4||stf<.25){if(goRest(s))return;}
  if(goPetCare(s))return;
  const opts=[];let tot=0;
  for(const b of G.buildings){const w=wantB(s,b);if(w>0){opts.push([b,w]);tot+=w;}}
- const huntOK=!night||(G.stars>=2&&hpf>.9&&Math.random()<.3);
+ const huntOK=true;   // v1.5: ออกล่าได้ทั้งกลางวัน/กลางคืน
  const goOut=huntOK&&isFit(s)&&G.survivors.filter(x=>x.mode==='down').length<2;
  if(goOut){
   // ใช้บริการร้านค้าได้ 1 ครั้งต่อรอบ แล้วมุ่งหน้าไปประตูทันที
@@ -1005,15 +1014,17 @@ function killZ(s,z){
  blood(z.x,z.y,16,t.hum?'#b01018':'#6a1a7a');SFX.play('kill');
  const d=G.dex[z.type]||(G.dex[z.type]={seen:1,kills:0});d.kills++;d.seen=1;
  if(t.ex)explode(z.x,z.y,z.atk*1.8,2.2);
- let cr=ri(t.cr[0],t.cr[1])*(1+totLuck(s)/100)*(1+G.bonus.loot+jp(s,'loot')+pBon(s,'loot')+fb('loot'))*(1+G.day*.03)*BIO[G.biome].loot;
+ const rm=1+((z.dm||1)-1)*1.5;   // ยิ่งไกลฐาน ยิ่งดรอปเงิน/เศษเหล็ก/EXP เพิ่ม
+ let cr=ri(t.cr[0],t.cr[1])*(1+totLuck(s)/100)*(1+G.bonus.loot+jp(s,'loot')+pBon(s,'loot')+fb('loot'))*(1+G.day*.03)*BIO[G.biome].loot*rm;
  const tax=cr*LOOT_TAX;cr-=tax;
  s.credits+=cr;s.mEarn=(s.mEarn||0)+cr+tax;G.money+=tax;G.today.tax+=tax;
- const sc=Math.round(ri(t.sc[0],t.sc[1])*(1+G.bonus.loot)*(hasSk(s,'scrap')?2:1)*BIO[G.biome].scr);G.scrap+=sc;
- s.kills++;G.today.kills++;if(!t.minion)addRep(t.boss?REP.boss:REP.kill);gainExp(s,t.exp*(1+G.day*.02));
+ const sc=Math.round(ri(t.sc[0],t.sc[1])*(1+G.bonus.loot)*(hasSk(s,'scrap')?2:1)*BIO[G.biome].scr*rm);G.scrap+=sc;
+ s.kills++;G.today.kills++;if(!t.minion)addRep(t.boss?REP.boss:REP.kill);gainExp(s,t.exp*(1+G.day*.02)*rm);
  s.sat=Math.min(100,s.sat+.4);
  flt(z.x,z.y,'+฿'+Math.floor(cr)+(sc?' 🔩'+sc:''),'#ffe27a');
  lootExtra(s,t,z.x,z.y);
  dropMat(z.type,txt=>flt(z.x,z.y-.3,txt,'#cfe8ff'));
+ if(z.evtBoss)evtBossKilled(s,z);
  if(z.type==='boss'){toast('👑 '+s.name+' ปราบจ่าฝูงซอมบี้ได้!');}
  if(Math.random()<.25)say(s,pick(['เยี่ยม!','ตายซะ!','ง่ายๆ!','อีกตัว!']),1.4);
  s.tz=null;
@@ -1129,6 +1140,7 @@ function teamEscort(c,d){
 }
 function escortNear(c){return G.survivors.some(o=>o.escort===c.id&&o.mode==='return'&&Math.hypot(o.x-c.x,o.y-c.y)<3.5);}
 function pickTarget(s){
+ const et=evtTarget(s);if(et)return et;   // v1.5: นักสู้ระดับพร้อมจะรุมอีเวนต์บอส
  const P=s.party;
  if(!P)return nearestZ(s,999);
  const L=sv(P.leader)||s;
@@ -1344,12 +1356,12 @@ if(s.sat>=80&&!s.settled&&!s.wantsSettle&&G.t>=(s.settleCd||0)&&m!=='leave'){s.w
    if(b.d.house)s.sat=Math.min(100,s.sat+.25*dt);
    if(Math.random()<dt*.5&&!s.bubble)s.bubble={txt:'💤',t:1.6,weak:1};
    const h=hour(),night=h>=20||h<5;
-   if(s.hp>=s.maxHp*.98&&s.sta>=s.maxSta*.97&&(!night||s.timer>12)){leaveBed(s);say(s,'หายดีแล้ว!',1.8);}
+   if(s.hp>=s.maxHp*.98&&s.sta>=s.maxSta*.97&&true){leaveBed(s);say(s,'หายดีแล้ว!',1.8);}
    break;}
   case 'camp':{
    if(!s.path){s.path=bfs(s.x,s.y,(x,y)=>inBase(x,y)&&Math.abs(x-GX)<=3&&y<RC.y1-1,500)||[];}
    if(moveAlong(s,dt,sSpeed(s)*.6)){s.hp=Math.min(s.maxHp,s.hp+s.maxHp*.03*dt);s.sta=Math.min(s.maxSta,s.sta+s.maxSta*.03*dt);
-    if(s.hp>=s.maxHp*.9&&s.sta>=s.maxSta*.9&&!isNight())s.mode='idle';}
+    if(s.hp>=s.maxHp*.9&&s.sta>=s.maxSta*.9)s.mode='idle';}
    break;}
   case 'patrol':{
    // พร้อมออกลาดตระเวน: เดินไปประตูฐาน
@@ -1517,7 +1529,7 @@ if(s.sat>=80&&!s.settled&&!s.wantsSettle&&G.t>=(s.settleCd||0)&&m!=='leave'){s.w
 }
 
 /* ----- ซอมบี้ ----- */
-function zoneTier(x,y){const dx=Math.max(RC.x0-x,x-RC.x1,0),dy=Math.max(RC.y0-y,y-RC.y1,0),d=Math.max(dx,dy),bz=d<8?0:d<12?1:2,sh=BIO[G.biome].tier||0;return Math.max(0,Math.min(bz,G.stars-1))+sh;}
+function zoneTier(x,y){const dx=Math.max(RC.x0-x,x-RC.x1,0),dy=Math.max(RC.y0-y,y-RC.y1,0),d=Math.max(dx,dy),bz=d<8?0:d<12?1:d<16?2:3,sh=BIO[G.biome].tier||0;return Math.max(0,Math.min(bz,G.stars-1))+sh;}
 function pickType(tier){
  if(G.day<=3)return 'walker'; // วันที่ 1-3 เกิดเฉพาะ Walker
  let arr=[],tot=0;
@@ -1525,8 +1537,8 @@ function pickType(tier){
  let r=Math.random()*tot;for(const [k,w] of arr){r-=w;if(r<=0)return k;}return 'walker';
 }
 function mkZ(type,x,y){
- const t=ZT[type],v=rnd(.93,1.07),hs=v,as=v;
- const z={x,y,type,hp:t.hp*hs,maxHp:t.hp*hs,atk:t.atk*as,def:t.def||0,spd:t.sp,cd:rnd(0,1),anim:Math.random()*9,fx:1,flash:0,moving:false,wt:0,gcd:rnd(2,5),rg:t.rg||0,gun:false};
+ const t=ZT[type],v=rnd(.93,1.07),dm=t.boss?1:1+clamp((fenceDist(x,y)-8)/14,0,1)*.8,hs=v*dm,as=v*(1+(dm-1)*.6);
+ const z={x,y,type,dm,hp:t.hp*hs,maxHp:t.hp*hs,atk:t.atk*as,def:t.def||0,spd:t.sp,cd:rnd(0,1),anim:Math.random()*9,fx:1,flash:0,moving:false,wt:0,gcd:rnd(2,5),rg:t.rg||0,gun:false};
  if(t.gunc&&Math.random()<t.gunc){z.rg=t.gunrg;z.gun=true;}
  if(t.rg)z.gun=true;
  return z;
@@ -1547,7 +1559,7 @@ function pickRoam(z){ // จุดเดินสำรวจไกลๆ กร
  }
  return best;
 }
-function spawnZ(boss){
+function spawnZ(boss,cnt){
  if(boss&&G.day<=3)return;
  let best=null,bs=-1;
  for(let i=0;i<40;i++){
@@ -1561,11 +1573,76 @@ function spawnZ(boss){
  }
  if(!best)return;
  const {x,y,type,t,zt}=best;
- let n=t.pack?ri(3,t.pack):1;
- if(type==='wolf'&&zt<=1)n=1;   // โซน N-R หมาป่าเกิดทีละ 1 ตัวเท่านั้น
+ let n=cnt||(t.pack?ri(3,t.pack):1);
+ if(!cnt&&type==='wolf'&&zt<=1)n=1;   // โซน N-R หมาป่าเกิดทีละ 1 ตัวเท่านั้น
  for(let k=0;k<n;k++){const px=clamp(x+.5+rnd(-1.5,1.5),1,WORLD-2),py=clamp(y+.5+rnd(-1.5,1.5),1,WORLD-2);
   if(fenceDist(px,py)<SAFE_SPAWN)continue;
-  if(t.fly||zWalk(Math.floor(px),Math.floor(py)))G.zombies.push(mkZ(type,px,py));}
+  if(t.fly||zWalk(Math.floor(px),Math.floor(py))){const zz=mkZ(type,px,py);if(cnt)zz.idleT=rnd(6,14);G.zombies.push(zz);}}
+}
+
+/* ===== v1.5: โควตาศัตรู 40-60 ตัว • เกิดเป็นกลุ่ม • อีเวนต์ฝูงคลั่ง/บอสบุกพื้นที่ ===== */
+const ZQ_MIN=40,ZQ_MAX=60;
+function zQuota(){const b=ZQ_MIN+Math.min(ZQ_MAX-ZQ_MIN,G.stars*3+Math.floor(G.day/2));return clamp(Math.round(b*(.9+.1*BIO[G.biome].zd)*(wxIs('smog')?1.1:1)),ZQ_MIN,ZQ_MAX);}
+function zAlive(){let n=0;for(const z of G.zombies)if(!z.dead&&!z.horde&&!z.evt)n++;return n;}
+function quotaTick(){let def=zQuota()-zAlive(),g=0;while(def>0&&g<3){const n=Math.min(def,ri(3,5));spawnZ(false,n);def-=n;g++;}}   // เกิดทดแทนเป็นกลุ่ม 3-5 ตัว ทุก 1-2 วินาที
+function evtActive(){return !!(G.evt&&G.evt.z&&!G.evt.z.dead);}
+function banner(t,sub,col,fn){
+ const b=$('bnrBox');if(!b)return;
+ b.innerHTML='<div class="bnr" style="--bc:'+(col||'#ff4a3a')+'"><b>'+t+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</div>';
+ b.firstChild.onclick=fn||null;document.body.classList.add('bnr');
+ clearTimeout(banner.t);banner.t=setTimeout(()=>{b.innerHTML='';document.body.classList.remove('bnr');},7000);
+}
+function startEvent(){
+ const c=[];
+ for(let i=0;i<80;i++){const x=Math.floor(rnd(2,WORLD-2)),y=Math.floor(rnd(2,WORLD-2));if(zWalk(x,y)&&fenceDist(x+.5,y+.5)>=SAFE_SPAWN+1)c.push({x,y});}
+ if(!c.length)return;
+ const pt=pick(c),kind=Math.random()<.5?'horde':'boss',zt=zoneTier(pt.x,pt.y);
+ const bt=bossFor(zt+(kind==='boss'?1:0)),n=kind==='horde'?ri(16,22):ri(8,12);
+ for(let i=0;i<n;i++){
+  const px=clamp(pt.x+.5+rnd(-3.2,3.2),1,WORLD-2),py=clamp(pt.y+.5+rnd(-3.2,3.2),1,WORLD-2);
+  if(!zWalk(Math.floor(px),Math.floor(py)))continue;
+  const z=mkZ(pickType(zt),px,py);z.evt=1;z.idleT=rnd(15,30);G.zombies.push(z);
+ }
+ const b=mkZ(bt,pt.x+.5,pt.y+.5),m=kind==='boss'?1.35:1.15;
+ b.evt=1;b.evtBoss=1;b.hp*=m;b.maxHp=b.hp;b.atk*=1.1;b.idleT=rnd(15,30);G.zombies.push(b);
+ G.evt={kind,z:b,x:pt.x+.5,y:pt.y+.5,day:G.day};G.evtNext=G.day+ri(1,2);
+ const ttl=kind==='horde'?'🧟 ฝูงซอมบี้คลั่งปรากฏตัว!':'👹 บอสกลายพันธุ์บุกพื้นที่!';
+ SFX.play('horde');
+ banner(ttl,ZT[bt].n+' พร้อมลูกสมุน '+n+' ตัว • แตะเพื่อดูตำแหน่ง','#ff4a3a',()=>{if(G.evt)centerOn(G.evt.x,G.evt.y);});
+ toast(ttl+' ส่งนักสู้เลเวล 6+ ออกไปปราบเพื่อรับรางวัลก้อนโต');
+}
+function evtTick(){
+ if(G.evt&&G.evt.z&&!G.evt.z.dead&&G.day-G.evt.day>=3){   // ไม่มีใครปราบภายใน 3 วัน → ถอนตัว
+  for(const z of G.zombies)if(z.evt)z.dead=true;G.evt=null;toast('💨 ฝูงอีเวนต์ถอยหนีไปแล้ว (ไม่มีใครปราบทัน)');return;
+ }
+ if(!evtActive()&&G.day>=G.evtNext&&!G.horde&&hour()>=7&&hour()<22)startEvent();
+}
+function evtTarget(s){
+ const E=G.evt;if(!E||!E.z||E.z.dead)return null;
+ if(s.lvl<6||s.hp<s.maxHp*.6)return null;
+ let best=null,bd=1e9;
+ for(const z of G.zombies){if(z.dead||!z.evt||(z.unreach||0)>G.t)continue;const d=Math.hypot(z.x-s.x,z.y-s.y);if(d<bd){bd=d;best=z;}}
+ return best;
+}
+function evtBossKilled(s,z){
+ const E=G.evt;if(!E)return;
+ const t=ZT[z.type];
+ const bounty=Math.round((1500+G.day*140)*(E.kind==='boss'?1.3:1)*(1+Math.max(0,G.stars-1)*.35));
+ G.money+=bounty;G.today.income+=bounty;
+ const rare=ri(2,4);G.rare+=rare;
+ const ks=Object.keys(MATS).sort(()=>Math.random()-.5).slice(0,2),mt=[];
+ for(const k of ks){const q=ri(2,4);G.mat[k]=(G.mat[k]||0)+q;mt.push(MATS[k].ic+q);}
+ let np=0;
+ for(const p of G.survivors){
+  if(p.mode==='down'||inBaseXY(p.x,p.y)||Math.hypot(p.x-z.x,p.y-z.y)>16)continue;
+  np++;gainExp(p,t.exp*.8);addMastery(p,12);p.sat=Math.min(100,p.sat+8);
+ }
+ addRep(80);
+ for(const o of G.zombies)if(o.evt)o.evt=0;   // ลูกสมุนที่เหลือกลับเข้าโควตาปกติ
+ G.evt=null;
+ SFX.play('win');
+ banner('🏆 ปราบบอสอีเวนต์สำเร็จ!','รางวัล ฿'+fmt(bounty)+' • ⚙️'+rare+' • '+mt.join(' ')+' • นักสู้ '+np+' คนได้ EXP + ความเชี่ยวชาญอาชีพ','#ffd24a');
+ toast('🏆 '+s.name+' ปราบ '+t.n+' ได้! รางวัล ฿'+fmt(bounty)+' ⚙️'+rare+' '+mt.join(' '));
 }
 function moveZ(z,dx,dy,dt,sp){
  if(z.slow>0)sp*=.5;
@@ -1867,11 +1944,8 @@ function step(dt){
  }
  // ซอมบี้เกิด
  G.zT-=dt;
- if(G.zT<=0){
-  G.zT=rnd(1.5,3.5);
-  const target=Math.round((4+Math.floor(G.stars*1.5)+(isNight()?5:0)+Math.min(10,Math.floor(G.day/2)))*BIO[G.biome].zd*(wxIs('smog')?1.2:1));
-  if(G.zombies.length<target)spawnZ(false);
- }
+ if(G.zT<=0){G.zT=rnd(1,2);quotaTick();}   // v1.5: รักษาโควตาศัตรู 40-60 ตัว ทั้งกลางวัน/กลางคืน
+ evtTick();
  if(isNight()&&G.day%BIO[G.biome].boss===0&&G.bossDay!==G.day&&hour()>=21){G.bossDay=G.day;spawnZ(true);toast('👑 จ่าฝูงซอมบี้ปรากฏตัวนอกฐาน!');}
  // ผู้รอดชีวิตใหม่
  G.arrT-=dt;
@@ -2403,6 +2477,8 @@ function drawZ(c,z,time){
  const hh=(t.beast==='crow'?42:26)*t.sz*zoom;
  bar(c,q.x,q.y-hh,22,z.hp/z.maxHp,t.hum?'#ff8a3a':t.beast?'#e0a030':'#c050e0');{const tg=RAR_ORDER[t.tr||0];c.font='700 9px Sarabun,sans-serif';c.textAlign='center';c.fillStyle=rcv(tg,time);c.fillText('['+tg+']',q.x,q.y-hh-4);}
  if(t.boss||zoom>=1.25){c.font='700 10px Sarabun,sans-serif';c.textAlign='center';c.fillStyle=t.boss?'#ff9a9a':'rgba(255,255,255,.7)';c.fillText(t.boss?t.n:t.n.split(' ')[0],q.x,q.y-hh-15);}
+ if((z.dm||1)>=1.25&&!t.boss){c.font='700 9px Sarabun,sans-serif';c.textAlign='center';c.fillStyle='#ff8a5a';c.fillText('🔥x'+z.dm.toFixed(1),q.x,q.y-hh-(zoom>=1.25?26:15));}
+ if(z.evtBoss){const pp=.5+.5*Math.sin(time*6);c.font=Math.round(18*zoom)+'px serif';c.textAlign='center';c.fillStyle='#fff';c.fillText('⚠️',q.x,q.y-hh-30*zoom-pp*4);c.strokeStyle='rgba(255,60,40,'+(.35+.4*pp)+')';c.lineWidth=2;c.beginPath();c.ellipse(q.x,q.y+4*zoom,28*zoom,13*zoom,0,0,7);c.stroke();}
 }
 
 /* ============ สัตว์เลี้ยง / หุ่นยนต์ / เทศกาล ============ */
@@ -3977,6 +4053,13 @@ function moveBuilding(b,x,y){
 
 /* ===== บันทึกอัปเดต (Changelog) — เพิ่มเวอร์ชันใหม่ไว้บนสุดของ UPD_LOG แล้วป๊อปอัปจะเด้งเองครั้งเดียวต่อเวอร์ชัน ===== */
 const UPD_LOG=[
+ {v:'1.5',d:'21 ธ.ค. 2026',t:'ศัตรูชุกชุมแบบ Dungeon Village + อีเวนต์บอส',items:[
+  ['🧟','โควตาศัตรูนอกฐาน 40-60 ตัว','มีซอมบี้บนแผนที่ตลอด ตายแล้วเกิดทดแทนภายใน 1-2 วินาที ชุกชุมเท่ากันทั้งกลางวันและกลางคืน'],
+  ['👥','เกิดเป็นกลุ่ม 3-5 ตัว','กระจายทั่วเขตรกร้าง ยิ่งไกลฐานยิ่งโหด (HP/ATK สูงขึ้นสูงสุด ~1.8 เท่า ป้าย 🔥) และดรอปเงิน/เศษเหล็ก/EXP มากขึ้น โซนไกลสุดมีศัตรูระดับสูงขึ้นอีกขั้น'],
+  ['🚨','อีเวนต์ฝูงซอมบี้คลั่ง / บอสกลายพันธุ์บุกพื้นที่','ทุก 1-2 วัน (เริ่มวันที่ 4) มีแบนเนอร์เตือนด้านบนจอ แตะเพื่อเลื่อนกล้องไปดูจุดเกิด มีบอส 1 ตัว + ลูกสมุน ⚠️ เหนือหัวบอส'],
+  ['🏆','รางวัลปราบบอสอีเวนต์','เงินก้อนโต + ⚙️ ชิ้นส่วนแรร์ + วัสดุคราฟต์ 2 ชนิด + EXP/ความเชี่ยวชาญอาชีพให้นักสู้ที่ร่วมรบ + ชื่อเสียงฐาน (นักสู้เลเวล 6+ จะวิ่งไปรุมเอง)'],
+  ['🌙','ผู้รอดชีวิตออกลาดตระเวนทั้งกลางวัน/กลางคืน','กลับฐานเฉพาะตอน HP/Stamina ต่ำ หรือต้องพักฟื้น/ใช้บริการสิ่งก่อสร้าง'],
+  ['⚠️','หมายเหตุ','ช่วงต้นเกมจะยากขึ้นเพราะซอมบี้มีมากขึ้น แนะนำสร้างป้อมปืน/ที่พักไว้ก่อน หลังอัปเดตให้รีเฟรชหน้า (Ctrl+F5)']]},
  {v:'1.0',d:'21 ธ.ค. 2026',t:'ระดับดาวฐานที่มั่นแบบเช็กลิสต์',items:[
   ['🔖','ระบบเลขเวอร์ชัน','เริ่มนับที่ v1.0 • แก้บัค/ปรับเล็กน้อย = +0.0.1 (เช่น 1.0.1) • ระบบใหม่/ฟีเจอร์ใหม่ = +0.5 (เช่น 1.5, 2.0) • หลังอัปเดตให้รีเฟรชหน้าเบราว์เซอร์ (Ctrl+F5) เพื่อโหลดเวอร์ชันล่าสุด เซฟเกมเดิมยังอยู่'],
   ['⭐','ระดับดาว 1★-5★ ต้องทำเงื่อนไขเอง','แตะ ⭐ บนแถบด้านบนเพื่อดูเช็กลิสต์ (ชื่อเสียง/สิ่งก่อสร้าง/คอมโบ/ผู้ตั้งถิ่นฐาน/ดันเจี้ยน) ครบแล้วกด "เลื่อนระดับดาว!" ดาวไม่เลื่อนอัตโนมัติอีกแล้ว'],
@@ -4277,7 +4360,7 @@ function loadRaw(raw){
   G.medals=o.medals||0;G.hall=o.hall||{};G.tut=o.tut||{step:99};G.awN=o.awN||0;
   G.fame=o.fame||0;G.shopUp=o.shopUp||0;G.rank=o.rank||1;G.rep=o.rep||0;fixHomes();recalc();
    if(o.rank==null){G.rank=legacyStars(G.score);const fl=[0,0,500,2000,6000,15000][G.rank]||0;G.rep=Math.max(G.rep,fl);recalc();}
-   G.rankReady=G.rank;centerOn(GX,GX);return true;
+   G.rankReady=G.rank;G.evtNext=Math.max(4,G.day+1);G.evt=null;centerOn(GX,GX);return true;
  }catch(e){return false;}
 }
 
