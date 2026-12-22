@@ -7,6 +7,7 @@
 <meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bangkok Last Haven: ที่หลบภัยสุดท้ายแห่งบางกอก</title>
+<meta name="claude:search" content="Bangkok Last Haven is a browser survival base-building game set in a zombie-overrun Bangkok. Players build a haven, manage survivors and families, raid bandit camps and explore districts. Pixel-art isometric style, Thai language.">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--pn:#1b2030;--pn2:#242b40;--bd:#3a4565;--ac:#ffb02e;--tx:#e9edf5;--mut:#8f99b3;--ok:#5fd06b;--bad:#ff6464}
@@ -284,7 +285,7 @@ function shade(h,a){const n=parseInt(h.slice(1),16);const r=clamp((n>>16)+a,0,25
 const CATS=[
  {id:'rest',n:'ที่พักและพยาบาล',i:'🏕️'},{id:'food',n:'ร้านอาหาร',i:'🍜'},
  {id:'shop',n:'ร้านค้ายุทธภัณฑ์',i:'🔫'},{id:'train',n:'ฝึกฝนและวิจัย',i:'🥊'},{id:'deco',n:'สิ่งตกแต่ง',i:'🌳'},{id:'def',n:'ป้องกันฐาน',i:'🛡️'}];
-function B(id,n,c,w,h,cost,scrap,star,app,icon,col,ht,x){return Object.assign({id,n,c,w,h,cost,scrap,star,app,icon,col,ht},x||{});}
+function B(id,n,c,w,h,cost,scrap,star,app,icon,col,ht,x){const cost0=cost,scrap0=scrap;cost=Math.round(cost*([1,1,1.5,2.5,4][star]||1));scrap=Math.round(scrap*([1,1,1.2,1.5,2][star]||1));return Object.assign({id,n,c,w,h,cost,scrap,cost0,scrap0,star,app,icon,col,ht},x||{});}
 const DEFS=[
  B(1,'เต็นท์พักแรม','rest',1,1,150,5,1,1,'⛺','#7a9a4a',20,{shape:'tent',bed:{cap:1,rate:.05,fee:0},tip:'พักฟื้นฟรี ช้า'}),
  B(2,'โฮสเทลบางกอก','rest',2,2,700,25,1,3,'🏨','#d9a441',44,{bed:{cap:4,rate:.09,fee:8},tip:'นอนพักได้ 4 คน ค่าเข้า 8'}),
@@ -379,7 +380,7 @@ const RET_HP=.45;       // HP ต่ำกว่านี้ = ถอยกล�
 const RUSH=1.25;        // ถอยด่วนเดินเร็วขึ้น 25%
 const INC_CAP=1.6;   // เพดานตัวคูณรายได้ร้าน (คอมโบ x โบนัส) กันเงินเฟ้อ
 const LOOT_TAX=.3;      // เงินดรอปเข้ากองกลาง 30% (เข้ากระเป๋าตัวละคร 70%)
-const PET_CARE_AT=40, AF_AT=30, AF_FEE=10;
+const PET_CARE_AT=40, AF_AT=30;
 const RAR_ORDER=['N','R','SR','SSR','UR','EX'];
 const RCOL={N:'#9aa3b2',R:'#4aa3ff',SR:'#b45cff',SSR:'#ffc83a',UR:'#ff4a1c',EX:'#f4f0ff'};
 const rb=r=>'<b class="rb r'+r+'">['+r+']</b>';
@@ -536,12 +537,12 @@ function caravan(){
 }
 const PN={atk:'ATK',def:'DEF',spd:'SPD',crit:'คริ',acc:'แม่นยำ',loot:'ของล่า',exp:'EXP',heal:'ฟื้นฟู'};
 const GIFTS=[null,
- {id:1,n:'ข้าวเหนียวหมูปิ้ง',ic:'🍡',m:60,s:6,e:{hp:.3,maxHp:3,sat:6}},
- {id:2,n:'กะเพราไข่ดาว',ic:'🍳',m:90,s:9,e:{sta:1,atk:.8,sat:8}},
- {id:3,n:'เครื่องดื่มชูกำลัง',ic:'🥤',m:70,s:7,e:{sta:1,spd:.25,sat:4}},
- {id:4,n:'ยาดมสมุนไพร',ic:'🌿',m:80,s:8,e:{hp:.2,def:.8,maxHp:2,sat:5}},
- {id:5,n:'ตำราฝึกวิชา',ic:'📖',m:200,s:20,e:{jm:15,exp:40,sat:4}},
- {id:6,n:'ชาไข่มุกเย็น',ic:'🧋',m:50,s:5,e:{sat:12,luck:.2}}];
+ {id:1,n:'ข้าวเหนียวหมูปิ้ง',ic:'🍡',m:150,s:12,e:{hp:.3,maxHp:3,sat:6}},
+ {id:2,n:'กะเพราไข่ดาว',ic:'🍳',m:220,s:18,e:{sta:1,atk:.8,sat:8}},
+ {id:3,n:'เครื่องดื่มชูกำลัง',ic:'🥤',m:180,s:14,e:{sta:1,spd:.25,sat:4}},
+ {id:4,n:'ยาดมสมุนไพร',ic:'🌿',m:200,s:16,e:{hp:.2,def:.8,maxHp:2,sat:5}},
+ {id:5,n:'ตำราฝึกวิชา',ic:'📖',m:600,s:40,e:{jm:15,exp:40,sat:4}},
+ {id:6,n:'ชาไข่มุกเย็น',ic:'🧋',m:120,s:10,e:{sat:12,luck:.2}}];
 const GEN={hp:'ฟื้น HP',sta:'เติม Stamina',maxHp:'HP สูงสุด',atk:'ATK',def:'DEF',spd:'SPD',luck:'Luck',jm:'Job EXP %',exp:'EXP',sat:'พอใจ'};
 
 /* ============ สถานะเกม ============ */
@@ -897,12 +898,12 @@ function genBlack(){
  CHARMS.forEach(i=>all.push({slot:'x',item:i,price:Math.floor(i.p*1.5)}));
  G.black=[];for(let i=0;i<5;i++)G.black.push(pick(all.filter(e=>rarIdx(e.item)>=2&&rarIdx(e.item)<=3)));
 }
-const forgeCost=lv=>Math.floor(80*Math.pow(lv+1,1.8));
+const forgeCost=(lv,it)=>Math.floor(80*Math.pow(lv+1,1.8)*([1,1.3,1.8,2.5,3.5,5][rarIdx(it)]||1));
 const forgeMax=()=>Math.min(10,3+G.stars*2);
 function forgeOpt(s){
  const o=[];
- if(s.eq.w&&s.wUp<forgeMax())o.push({slot:'w',cost:forgeCost(s.wUp)});
- if(s.eq.a&&s.aUp<forgeMax())o.push({slot:'a',cost:forgeCost(s.aUp)});
+ if(s.eq.w&&s.wUp<forgeMax())o.push({slot:'w',cost:forgeCost(s.wUp,s.eq.w)});
+ if(s.eq.a&&s.aUp<forgeMax())o.push({slot:'a',cost:forgeCost(s.aUp,s.eq.a)});
  o.sort((a,b)=>a.cost-b.cost);return o[0]||null;
 }
 
@@ -2164,11 +2165,11 @@ function demolish(b){
  if(b.occ.some(o=>o!==null)||b.users.length||G.survivors.some(s=>s.tb===b)){toast('มีคนใช้งาน/กำลังมาใช้ — รื้อไม่ได้ตอนนี้');return;}
  if(b.mem&&b.mem.some(x=>x!=null)){if(!confirm('บ้านหลังนี้มีผู้อาศัย — รื้อแล้วพวกเขาจะไร้บ้านและต้องขออนุมัติตั้งถิ่นฐานใหม่ ยืนยันรื้อ?'))return;for(const id of b.mem){const m=id!=null?sv(id):null;if(m){m.settled=false;m.homeId=null;m.role=null;m.wantsSettle=false;}}}
  G.buildings=G.buildings.filter(x=>x!==b);
- G.money+=b.d.cost*.5;G.scrap+=Math.floor(b.d.scrap*.5);
+ G.money+=b.d.cost0*.5;G.scrap+=Math.floor(b.d.scrap0*.5);
  rebuildOcc();for(const s of G.survivors)if(['goto','hunt','return','arrive','rescue','carry','wander','camp','patrol'].includes(s.mode))s.path=null;
  if(sel&&sel.o===b)sel=null;recalc();toast('🧹 รื้อ '+b.d.n+' (คืน 50%)');
 }
-const EXPAND=[{bs:14,m:1500,s:80,st:2},{bs:18,m:4000,s:220,st:3},{bs:24,m:9000,s:500,st:4}];
+const EXPAND=[{bs:14,m:3000,s:120,st:2},{bs:18,m:10000,s:350,st:3},{bs:24,m:30000,s:800,st:4}];
 function expandBase(){
  const e=EXPAND.find(x=>x.bs>G.BS);if(!e){toast('ขยายอาณาเขตสูงสุดแล้ว (24x24)');return;}
  if(G.stars<e.st){toast('🔒 ต้องการฐาน '+e.st+' ดาว');return;}
@@ -2787,11 +2788,11 @@ function drawZ(c,z,time){
 const PT={
  dog:{r:'N',n:'หมาวัด (Thai Ridgeback)',ic:'🐕',an:1,kind:'dog',tip:'วิ่งไว +SPD • เพิ่มโอกาสหลบ • กัดศัตรู • เห่าเตือนภัย'},
  cat:{r:'N',n:'แมวส้ม / วิเชียรมาศ',ic:'🐈',an:1,kind:'cat',tip:'+Luck • ของดรอปดีขึ้น • เจ้าของพอใจมากขึ้น'},
- drone:{r:'SR',n:'AI Combat Drone',ic:'🤖',kind:'drone',bld:23,bn:'ห้องแล็บวิจัยไวรัส',cost:{m:1800,s:80,r:3},tip:'ยิงเลเซอร์ช่วยสู้ • +ATK • เจาะเกราะ'},
- k9:{r:'SSR',abs:1,n:'Cyber Dog K9',ic:'🦾',kind:'k9',bld:22,bn:'โรงตีเหล็ก',cost:{m:2200,s:100,r:4},tip:'รับดาเมจแทนเจ้าของ • +DEF • ซ่อมแซมเจ้าของ'},
+ drone:{r:'SR',n:'AI Combat Drone',ic:'🤖',kind:'drone',bld:23,bn:'ห้องแล็บวิจัยไวรัส',cost:{m:4000,s:150,r:4},tip:'ยิงเลเซอร์ช่วยสู้ • +ATK • เจาะเกราะ'},
+ k9:{r:'SSR',abs:1,n:'Cyber Dog K9',ic:'🦾',kind:'k9',bld:22,bn:'โรงตีเหล็ก',cost:{m:10000,s:350,r:8},tip:'รับดาเมจแทนเจ้าของ • +DEF • ซ่อมแซมเจ้าของ'},
  ridge:{r:'SR',n:'สุนัขหลังอาน (Elite Ridgeback)',ic:'🐕‍🦺',an:1,kind:'dog',tip:'วิ่งไวกว่าหมาวัด • หลบหลีกสูง • พบเป็นสัตว์จรจัดหายาก'},
- tiger:{r:'UR',abs:1,n:'พยัคฆ์ไซบอร์ก (Cyber Tiger)',ic:'🐅',kind:'k9',bld:22,bn:'โรงตีเหล็ก',cost:{m:12000,s:350,r:12},tip:'+ATK +DEF • รับดาเมจแทนเจ้าของ'},
- mecha:{r:'EX',abs:1,n:'หุ่นยนต์รบ Mecha',ic:'🦿',kind:'k9',bld:23,bn:'ห้องแล็บวิจัยไวรัส',cost:{m:35000,s:800,r:30},tip:'+ATK +DEF สูงสุด • เจาะเกราะ • รับดาเมจแทนครึ่งหนึ่ง'}
+ tiger:{r:'UR',abs:1,n:'พยัคฆ์ไซบอร์ก (Cyber Tiger)',ic:'🐅',kind:'k9',bld:22,bn:'โรงตีเหล็ก',cost:{m:35000,s:900,r:20},tip:'+ATK +DEF • รับดาเมจแทนเจ้าของ'},
+ mecha:{r:'EX',abs:1,n:'หุ่นยนต์รบ Mecha',ic:'🦿',kind:'k9',bld:23,bn:'ห้องแล็บวิจัยไวรัส',cost:{m:100000,s:2000,r:45},tip:'+ATK +DEF สูงสุด • เจาะเกราะ • รับดาเมจแทนครึ่งหนึ่ง'}
 };
 const strayName=t=>({dog:'หมาวัดจรจัด',cat:'แมวจรจัด',ridge:'สุนัขหลังอานจรจัด'}[t]);
 const PNAMES={dog:['ด่าง','ทองดี','หมอก','เจ้าบุญ','ลูกชิ้น'],cat:['ส้มจี๊ด','วิเชียร','มะลิ','ข้าวเหนียว','ทองแดง'],drone:['DR-01','สกายอาย','เหยี่ยว','นกกระจิบ'],k9:['K9-Rex','เหล็กกล้า','ไททัน','บูลด็อก'],ridge:['เจ้าพายุ','ขุนศึก','สายฟ้า','หลังอาน'],tiger:['พยัคฆ์เหล็ก','ไวท์ไทเกอร์','เสือโคร่ง-X','ขุนพยัคฆ์'],mecha:['MECHA-01','ไททันบางกอก','จักรกลศึก','ผู้พิทักษ์']};
@@ -2842,6 +2843,8 @@ function spawnStray(){
 function adoptStray(id){
  const i=G.strays.findIndex(x=>x.id===id);if(i<0)return;
  if(G.pets.length>=12){toast('ศูนย์ดูแลเต็มแล้ว (สูงสุด 12 ตัว)');return;}
+ const fee=adoptFee(G.strays[i].type);if(G.money<fee){toast('เงินไม่พอค่ารับเลี้ยง (฿'+fmt(fee)+')');return;}
+ G.money-=fee;G.today.spend+=fee;
  const st=G.strays.splice(i,1)[0];const p=mkPet(st.type,null);p.v=st.v;
  toast('🐾 รับเลี้ยง '+p.nm+' แล้ว! มอบให้ผู้รอดชีวิตได้ที่เมนู 🐾');refreshPanel();
 }
@@ -2853,7 +2856,10 @@ function buildRobot(type){
  G.money-=c.m;G.scrap-=c.s;G.rare-=c.r;G.today.spend+=c.m;
  const p=mkPet(type,null);toast('🤖 สร้าง '+t.n+' "'+p.nm+'" สำเร็จ!');refreshPanel();
 }
-const petCost=p=>PT[p.type].an?{m:20,s:2}:{m:30,s:3};
+const PFOOD={N:{m:40,s:3},SR:{m:80,s:5},SSR:{m:150,s:8},UR:{m:300,s:12},EX:{m:600,s:20}};
+const petCost=p=>PFOOD[PT[p.type].r]||PFOOD.N;
+const autoFee=p=>Math.ceil(petCost(p).m/2);
+const adoptFee=ty=>ty==='ridge'?3000:500;
 const petExpNeed=p=>40+p.lv*30;
 function petGainExp(p,n){
  p.exp=(p.exp||0)+n;
@@ -2878,7 +2884,7 @@ function feedAll(){
  toast(n?'🍖 เติมอาหาร/ชาร์จแบตให้ '+n+' ตัวแล้ว (฿'+fmt(spent)+')'+(short?' — ทรัพยากรไม่พอสำหรับบางตัว':''):(short?'เงินหรือเศษเหล็กไม่พอ':'ทุกตัวอิ่ม/แบตเต็มอยู่แล้ว'));
  refreshPanel();
 }
-function toggleAutoFeed(){G.autoFeed=!G.autoFeed;toast(G.autoFeed?'🤖 เปิดระบบให้อาหารอัตโนมัติ (หักกองกลางครั้งละ ฿'+AF_FEE+')':'ปิดระบบให้อาหารอัตโนมัติแล้ว');refreshPanel();}
+function toggleAutoFeed(){G.autoFeed=!G.autoFeed;toast(G.autoFeed?'🤖 เปิดระบบให้อาหารอัตโนมัติ (หักกองกลางครึ่งหนึ่งของค่าอาหาร)':'ปิดระบบให้อาหารอัตโนมัติแล้ว');refreshPanel();}
 /* ----- ตัวละครพาสัตว์เลี้ยง/หุ่นยนต์ไปเติมอาหาร-ชาร์จเอง (จ่ายด้วยเงินส่วนตัว → เข้ากองกลาง) ----- */
 const petFee=p=>PT[p.type].an?20:30;
 const petCenterPos=()=>({x:GX+.5-3,y:RC.y1-2.5});
@@ -2907,7 +2913,8 @@ function doPetCare(s,p,b){
  flt(p.x,p.y,p.type==='dog'||p.type==='k9'?'โฮ่ง! 💕':p.type==='cat'?'เมี้ยว~ 💕':'⚡ 100%','#ffb6d9');
  s.ico={k:'heart',t:2.2};
 }
-function upCost(p){const an=PT[p.type].an;return an?{m:300*p.lv,s:20*p.lv,r:0}:{m:500*p.lv,s:30*p.lv,r:Math.ceil(p.lv/2)};}
+const PUP={N:[500,25,0],SR:[1500,65,1],SSR:[3500,130,2],UR:[8000,220,3],EX:[20000,400,5]};
+function upCost(p){const T=PT[p.type],b=PUP[T.r]||PUP.N;return {m:b[0]*p.lv,s:b[1]*p.lv,r:T.an?0:b[2]+Math.floor(p.lv/2)};}
 function upPet(id){
  const p=G.pets.find(x=>x.id===id);if(!p)return;
  const cap=5+Math.min(3,G.bp);if(p.lv>=cap){toast('ถึงเลเวลสูงสุดแล้ว (พิมพ์เขียวลับช่วยเพิ่มเพดาน)');return;}
@@ -2937,7 +2944,7 @@ function updPets(dt){
    if(p.hun<20&&!p.hw){p.hw=true;toast((t.an?'🍖 ':'🔋 ')+p.nm+(t.an?' หิวแล้ว!':' แบตใกล้หมด!')+' ให้อาหาร/ชาร์จที่ศูนย์ดูแล 🐾');}
    if(p.hun>=PET_CARE_AT)p.hw=false;
    p.afCd=(p.afCd||0)-dt;
-   if(G.autoFeed&&p.hun<AF_AT&&G.money>=AF_FEE&&p.afCd<=0){G.money-=AF_FEE;G.today.spend+=AF_FEE;p.hun=100;p.hw=false;p.afCd=5;petGainExp(p,2);flt(p.x,p.y,(t.an?'🍖':'🔋')+' Auto -฿'+AF_FEE,'#ffd24a');}
+   if(G.autoFeed&&p.hun<AF_AT&&G.money>=autoFee(p)&&p.afCd<=0){const fee=autoFee(p);G.money-=fee;G.today.spend+=fee;p.hun=100;p.hw=false;p.afCd=5;petGainExp(p,2);flt(p.x,p.y,(t.an?'🍖':'🔋')+' Auto -฿'+fee,'#ffd24a');}
   p.kh=Math.min(kmax(p),p.kh+dt*(1.5+p.lv*.5));
   const s=p.owner?sv(p.owner):null;
   if(p.owner&&!s)p.owner=null;
@@ -2993,9 +3000,9 @@ function drawPet(c,p,time){
 }
 /* เทศกาล */
 const FEST=[
- {n:'งานเลี้ยงหมูกระทะรอบกองไฟ',ic:'🍖',m:900,s:40,sat:25,a:{atk:.1,def:.1,spd:.05},d:'ความพอใจ +25 • ATK/DEF +10% • SPD +5% ทั้งเมือง 1 วัน'},
- {n:'วันซ้อมรบใหญ่',ic:'🎯',m:1400,s:60,sat:10,a:{atk:.2,exp:.5},d:'ความพอใจ +10 • ATK +20% • EXP +50% ทั้งเมือง 1 วัน'},
- {n:'งานวัดลอยกระทง',ic:'🏮',m:1000,s:30,sat:18,a:{luck:6,loot:.3},d:'ความพอใจ +18 • Luck +6 • ของดรอป/เงินดรอป +30% 1 วัน'}
+ {n:'งานเลี้ยงหมูกระทะรอบกองไฟ',ic:'🍖',m:2000,s:60,sat:25,a:{atk:.1,def:.1,spd:.05},d:'ความพอใจ +25 • ATK/DEF +10% • SPD +5% ทั้งเมือง 1 วัน'},
+ {n:'วันซ้อมรบใหญ่',ic:'🎯',m:3500,s:100,sat:10,a:{atk:.2,exp:.5},d:'ความพอใจ +10 • ATK +20% • EXP +50% ทั้งเมือง 1 วัน'},
+ {n:'งานวัดลอยกระทง',ic:'🏮',m:3000,s:60,sat:18,a:{luck:6,loot:.3},d:'ความพอใจ +18 • Luck +6 • ของดรอป/เงินดรอป +30% 1 วัน'}
 ];
 const curMonth=()=>Math.floor((G.day-1)/10)+1;
 function holdFest(i){
@@ -3621,7 +3628,7 @@ h+='<div class="chips" style="margin-top:6px"><button class="btn" onclick="start
 function petHtml(){
  const cap=5+Math.min(3,G.bp);
  let h='<div class="note">🐾 ศูนย์ดูแลสัตว์เลี้ยงและหุ่นยนต์ • ชิ้นส่วนแรร์ ⚙️ '+G.rare+' • พิมพ์เขียวลับ 📐 '+G.bp+' (เลเวลสูงสุด '+cap+') • '+G.pets.length+'/12 ตัว • 1 ตัวต่อผู้รอดชีวิต 1 คน</div>';
- if(G.strays.length)h+='<div class="det"><b>สัตว์จรจัดใกล้ประตู</b>'+G.strays.map(s=>'<div class="gr"><div class="b">'+PT[s.type].ic+' '+strayName(s.type)+'</div><button class="btn" onclick="adoptStray('+s.id+')">รับเลี้ยง (ฟรี)</button></div>').join('')+'</div>';
+ if(G.strays.length)h+='<div class="det"><b>สัตว์จรจัดใกล้ประตู</b>'+G.strays.map(s=>'<div class="gr"><div class="b">'+PT[s.type].ic+' '+strayName(s.type)+'</div><button class="btn" onclick="adoptStray('+s.id+')">รับเลี้ยง ฿'+fmt(adoptFee(s.type))+'</button></div>').join('')+'</div>';
  h+='<div class="det"><b>🔧 สร้างหุ่นยนต์ AI</b>'+['drone','k9','tiger','mecha'].map(k=>{const t=PT[k],c=t.cost,has=G.buildings.some(b=>b.d.id===t.bld);return '<div class="gr"><div class="b">'+t.ic+' '+rb(t.r)+' <b>'+t.n+'</b><br><span class="note">'+t.tip+'<br>ต้องมี '+t.bn+(has?' ✓':' ✗')+' • ฿'+fmt(c.m)+' 🔩'+c.s+' ⚙️'+c.r+'</span></div><button class="btn" onclick="buildRobot(\''+k+'\')">สร้าง</button></div>';}).join('')+'</div>';
  if(G.pets.length)h+='<div class="det"><div class="gr" style="border:0"><div class="b"><b>🍖 เติมอาหารทั้งหมด (Feed/Recharge All)</b><br><span class="note">เติมอาหาร/ชาร์จแบตให้ทุกตัวเต็ม 100% ในคลิกเดียว (หักกองกลาง ฿20 🔩2 ต่อสัตว์ • ฿30 🔩3 ต่อหุ่นยนต์)</span></div><button class="btn" onclick="feedAll()">เติมทั้งหมด</button></div><div class="gr" style="border:0"><div class="b"><b>🤖 ระบบให้อาหารอัตโนมัติ (Auto-Feeder)</b><br><span class="note">เมื่อตัวไหนเหลือต่ำกว่า '+AF_AT+'% จะเติมให้เองโดยหักกองกลางครั้งละ ฿'+AF_FEE+'</span></div><button class="btn" style="'+(G.autoFeed?'background:var(--ac);color:#201400':'')+'" onclick="toggleAutoFeed()">'+(G.autoFeed?'เปิดอยู่ ✓':'ปิดอยู่')+'</button></div></div>';
  if(!G.pets.length)h+='<div class="note">ยังไม่มีสัตว์เลี้ยง — รอสัตว์จรจัดมาที่ประตูฐาน หรือสร้างหุ่นยนต์ด้านบน</div>';
@@ -3709,6 +3716,20 @@ function ageHtml(s){
 }
 function retireReward(s){return {m:1200+s.lvl*150+Math.min(s.kills,500)*4,md:2+Math.floor(s.lvl/20)};}
 const VSC=[10,25,60,150,400,1000];
+function dismissS(id){
+  const s=sv(id);if(!s||s.mode==='leave')return;
+  if(['down','carried','expedition','expgo'].includes(s.mode)||!inBaseXY(s.x,s.y)){toast('🚪 ต้องอยู่ในฐาน ไม่บาดเจ็บ และไม่อยู่ระหว่างภารกิจ');return;}
+  if(G.survivors.filter(o=>o.mode!=='leave').length<=1){toast('ไล่ออกไม่ได้ ฐานต้องมีผู้รอดชีวิตอย่างน้อย 1 คน');return;}
+  if(!confirm('ไล่ '+s.name+' ออกจากฐาน?\nอุปกรณ์จะเก็บเข้าคลังส่วนกลาง และย้อนกลับไม่ได้'))return;
+  for(const sl of ['w','a','h','x']){const it=s.eq[sl];if(it){G.vault.push({slot:sl,item:Object.assign({},it),up:sl==='w'?(s.wUp||0):sl==='a'?(s.aUp||0):0});s.eq[sl]=null;}}
+  s.wUp=0;s.aUp=0;eqSync(s);
+  for(const p of G.pets)if(p.owner===s.id){p.owner=null;p.spot=null;p.tr=[];}
+  uiParty.delete(s.id);if(typeof uiVol!=='undefined')uiVol.delete(s.id);
+  resetS(s);vacateHouse(s);s.settled=false;s.wantsSettle=false;s.homeId=null;
+  s.retiring=true;s.mode='leave';s.path=null;
+  say(s,'ลาก่อน…',5);toast('🚪 '+s.name+' ออกจากฐานแล้ว • อุปกรณ์เข้าคลัง');
+  refreshPanel();renderCard();
+}
 function retireS(id){
  const s=sv(id);if(!s||!canRetire(s))return;
  if(['down','carried','expedition','expgo','leave'].includes(s.mode)||!inBaseXY(s.x,s.y)){toast('🎖️ ต้องอยู่ในฐานและไม่บาดเจ็บ/ไม่อยู่ระหว่างภารกิจ จึงจะส่งเกษียณได้');return;}
@@ -3806,7 +3827,7 @@ const SKI_W=[['N',55],['R',30],['SR',12],['SSR',3]];   // สกิลติด�
 function rollInnate(){let r=Math.random()*100,a=0,rar='N';for(const [k,w] of SKI_W){a+=w;if(r<a){rar=k;break;}}return pick(SKILLS.filter(k=>k.r===rar)).id;}
 function initSk(s){if(s.sk1===undefined)s.sk1=rollInnate();if(s.sk2===undefined)s.sk2=null;}
 // ---- ตู้กาชาสกิล ----
-const SKP={1:{m:700,s:15},10:{m:6300,s:135}};
+const SKP={1:{m:1000,s:25},10:{m:9000,s:225}};
 const SKRATE=[['N',48],['R',31],['SR',17],['SSR',3.89],['UR',.1],['EX',.01]];   // v3.0.1: UR 0.1% / EX 0.01%
 const SK_SCRAP={N:6,R:15,SR:40,SSR:100,UR:250,EX:600};
 function skRoll(minR){
@@ -3894,7 +3915,7 @@ const GHD={};GH.forEach(h=>GHD[h.id]=h);
 const RARC=RCOL;
 const hasSk=(s,k)=>!!(s.gid&&GHD[s.gid]&&GHD[s.gid].sk===k);
 const aura=k=>G.survivors.some(s=>hasSk(s,k)&&s.mode!=='down'&&s.mode!=='leave');
-const GP={1:{m:600,s:20},10:{m:5400,s:180}};
+const GP={1:{m:900,s:30},10:{m:8100,s:270}};
 const RATE=[['N',48],['R',31],['SR',17],['SSR',3.89],['UR',.1],['EX',.01]];   // v3.0.1: UR 0.1% / EX 0.01%
 function rollRar(){
  G.pity++;
@@ -4071,6 +4092,13 @@ function dropMat(ty,fl){const t=ZT[ty];if(!t||t.minion)return;const bm=t.boss?1.
 // ชุด EX "พญาครุฑ": เกราะ + ปืน + ดาบ (ต่อท้ายลิสต์ สูตรคราฟต์เดิมไม่เปลี่ยน)
 ARMORS.push({n:'ชุดเกราะพญาครุฑ EX',t:8,p:60000,v:50,hp:170,rg:.0018});PSNRES['ชุดเกราะพญาครุฑ EX']=.6;
 WEAPONS.push({n:'ปืนไรเฟิลพญาครุฑ EX',t:8,p:60000,v:82,r:7,gun:1,cr:7},{n:'ดาบพญาครุฑ EX',t:8,p:60000,v:84,r:2,gun:0,cr:9});
+// ราคาตามระดับและพลังของชิ้นนั้น: ช่วงราคาแต่ละระดับไม่ซ้อนกัน
+for(const [sl,arr] of [['w',WEAPONS],['a',ARMORS],['h',HELMS],['x',CHARMS]]){
+  const pw=i=>sl==='w'?i.v*wRate(i)[0]*wRate(i)[1]+(i.cr||0):itemScore(sl,i);
+  for(let q=0;q<6;q++){const g=arr.filter(i=>rarIdx(i)===q);if(!g.length)continue;
+    const avg=g.reduce((t,i)=>t+pw(i),0)/g.length;
+    for(const i of g)i.p=+([75,320,1150,4500,16500,62000][q]*Math.max(.8,Math.min(1.2,pw(i)/avg))*(sl==='h'?.6:(sl==='w'&&i.gun)?1.15:1)).toPrecision(2);}
+}
 const GEARREC=[['w',WEAPONS,'⚔️'],['a',ARMORS,'🦺'],['h',HELMS,'⛑️'],['x',CHARMS,'📿']].flatMap(([sl,arr,ic])=>arr.filter(i=>rarIdx(i)>=4).map((it,n)=>{const ex=rarIdx(it)>=5,j=n%3;return {id:'g'+sl+n,n:it.n,ic,t:'gear',slot:sl,item:it,in:ex?{cyber:5+j*2,hide:3+j,scrap:600+j*250,rare:12+j*5}:{cyber:2+j,hide:1+j,scrap:200+j*100,rare:3+j*2},d:statTxt(it,sl)};}));
 const invOf=k=>k==='scrap'?G.scrap:k==='rare'?G.rare:(G.mat[k]||0);
 const ingN=k=>k==='scrap'?'🔩เศษเหล็ก':k==='rare'?'⚙️ชิ้นส่วนแรร์':MATS[k].ic+MATS[k].n;
@@ -4111,9 +4139,9 @@ function craftHtml(){
 /* ============ อู่ซ่อมรถ / พาหนะ ============ */
 const GARAGE_ID=31;
 const VT={
- scooter:{n:'มอเตอร์ไซค์วินสายฟ้า',ic:'🏍️',cost:{m:1500,s:60,r:0},tip:'ปาร์ตี้เคลื่อนที่เร็ว x1.35 และหลบหลีก +15% ในดันเจี้ยน'},
- tuk:{n:'รถตุ๊กตุ๊กติดปืนกล',ic:'🛺',cost:{m:3200,s:150,r:2},tip:'ปืนกลยิงอัตโนมัติทุก 0.5 วิ ช่วยทั้งปาร์ตี้'},
- bus:{n:'รถเมล์หุ้มเกราะ',ic:'🚌',cost:{m:6500,s:300,r:4},tip:'ลดดาเมจที่ทีมได้รับ 25% และพุ่งชนศัตรูทุกต้นด่าน'}
+ scooter:{n:'มอเตอร์ไซค์วินสายฟ้า',ic:'🏍️',cost:{m:5000,s:150,r:0},tip:'ปาร์ตี้เคลื่อนที่เร็ว x1.35 และหลบหลีก +15% ในดันเจี้ยน'},
+ tuk:{n:'รถตุ๊กตุ๊กติดปืนกล',ic:'🛺',cost:{m:15000,s:400,r:5},tip:'ปืนกลยิงอัตโนมัติทุก 0.5 วิ ช่วยทั้งปาร์ตี้'},
+ bus:{n:'รถเมล์หุ้มเกราะ',ic:'🚌',cost:{m:40000,s:900,r:15},tip:'ลดดาเมจที่ทีมได้รับ 25% และพุ่งชนศัตรูทุกต้นด่าน'}
 };
 let uiVeh=0,vid=1;
 const vOk=v=>v.hp>=20;
@@ -4245,21 +4273,28 @@ function loadManual(){
  if(loadRaw(localStorage.getItem('bkkOutpost1'))){afterLoad();toast('📂 โหลดเกมแล้ว');}else toast('ไม่พบข้อมูลเซฟ หรือเซฟเสียหาย');
 }
 function afterLoad(){closeSettle();sel=null;tool=null;closeWin();closeBattle();closeGacha();uiParty=new Set();uiVol=new Set();uiVolFor=-1;refreshPanel();updTop();renderCard();}
+function saveCode(){save(false);let raw='';try{raw=localStorage.getItem('bkkOutpost1')||'';}catch(e){}return raw?'BKK1:'+btoa(unescape(encodeURIComponent(raw))):'';}
+const SAVEBOX_CSS='width:100%;height:90px;background:#0e121c;color:#cfe;border:1px solid #3a4565;border-radius:8px;font-size:11px;word-break:break-all';
+function saveWin(title,note,body){$('gc').innerHTML='<div class="gres" style="text-align:left"><span class="wx" onclick="closeGacha()">✕</span><h2>'+title+'</h2><div class="note">'+note+'</div>'+body+'</div>';$('gwin').style.display='flex';}
 function exportSave(){
- save(false);let raw='';try{raw=localStorage.getItem('bkkOutpost1')||'';}catch(e){}
- if(!raw){toast('ไม่มีข้อมูลให้ส่งออก');return;}
- const code='BKK1:'+btoa(unescape(encodeURIComponent(raw)));
- $('gc').innerHTML='<div class="gres" style="text-align:left"><span class="wx" onclick="closeGacha()">✕</span><h2>📤 โค้ดเซฟเกม</h2><div class="note">คัดลอกข้อความนี้เก็บไว้ แล้วนำไปวางที่ "Import" เพื่อกู้เกม</div><textarea id="savebox" readonly style="width:100%;height:160px;background:#0e121c;color:#cfe;border:1px solid #3a4565;border-radius:8px;font-size:11px;word-break:break-all" onclick="this.select()">'+code+'</textarea><div class="chips"><button class="btn" onclick="copySave()">📋 คัดลอก</button><button class="btn" onclick="closeGacha()">ปิด</button></div></div>';
- $('gwin').style.display='flex';
+ const code=saveCode();if(!code){toast('ไม่มีข้อมูลให้ส่งออก');return;}
+ saveWin('📤 ส่งออกเซฟ','กดปุ่มเดียวได้เลย: เก็บเป็นไฟล์ หรือคัดลอกโค้ด',
+  '<div class="chips"><button class="btn" onclick="downloadSave()">💾 ดาวน์โหลดไฟล์</button><button class="btn" onclick="copySave()">📋 คัดลอกโค้ด</button>'+(navigator.share?'<button class="btn" onclick="shareSave()">📨 แชร์</button>':'')+'</div><textarea id="savebox" readonly style="'+SAVEBOX_CSS+'" onclick="this.select()">'+code+'</textarea>');
 }
-function copySave(){const b=$('savebox');b.select();try{if(navigator.clipboard)navigator.clipboard.writeText(b.value);else document.execCommand('copy');toast('📋 คัดลอกโค้ดเซฟแล้ว');}catch(e){toast('กดค้างที่ข้อความเพื่อคัดลอกเอง');}}
+function saveName(){const d=new Date(),p=n=>String(n).padStart(2,'0');return 'bkk-save-day'+G.day+'-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.txt';}
+function downloadSave(){try{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([$('savebox').value],{type:'text/plain'}));a.href=u;a.download=saveName();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('💾 สั่งดาวน์โหลดไฟล์เซฟแล้ว');}catch(e){toast('ดาวน์โหลดไม่ได้ ใช้คัดลอกโค้ดแทน');}}
+function shareSave(){const t=$('savebox').value;let d={text:t};try{const f=new File([t],saveName(),{type:'text/plain'});if(navigator.canShare&&navigator.canShare({files:[f]}))d={files:[f]};}catch(e){}navigator.share(d).catch(()=>{});}
+function copySave(){const b=$('savebox'),old=()=>{b.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}toast(ok?'📋 คัดลอกโค้ดเซฟแล้ว':'กดค้างที่ข้อความเพื่อคัดลอกเอง');};if(navigator.clipboard)navigator.clipboard.writeText(b.value).then(()=>toast('📋 คัดลอกโค้ดเซฟแล้ว'),old);else old();}
 function importSave(){
- $('gc').innerHTML='<div class="gres" style="text-align:left"><span class="wx" onclick="closeGacha()">✕</span><h2>📥 นำเข้าโค้ดเซฟ</h2><div class="note">วางโค้ดที่ขึ้นต้นด้วย BKK1: ด้านล่าง (เกมปัจจุบันจะถูกแทนที่)</div><textarea id="savebox" style="width:100%;height:160px;background:#0e121c;color:#cfe;border:1px solid #3a4565;border-radius:8px;font-size:11px" placeholder="BKK1:..."></textarea><div class="chips"><button class="btn" onclick="doImport()">นำเข้า</button><button class="btn" onclick="closeGacha()">ยกเลิก</button></div></div>';
- $('gwin').style.display='flex';
+ saveWin('📥 นำเข้าเซฟ','เลือกไฟล์หรือวางโค้ด แล้วเกมจะโหลดทันที (เกมปัจจุบันจะถูกแทนที่)',
+  '<div class="chips"><button class="btn" onclick="$(\'savefile\').click()">📁 เลือกไฟล์เซฟ</button><button class="btn" onclick="pasteImport()">📋 วางแล้วนำเข้า</button></div><input type="file" id="savefile" style="display:none" onchange="fileImport(this)"><textarea id="savebox" style="'+SAVEBOX_CSS+'" placeholder="หรือวางโค้ด BKK1:... ตรงนี้" onpaste="setTimeout(doImport,0)"></textarea><div class="chips"><button class="btn" onclick="doImport()">นำเข้า</button><button class="btn" onclick="closeGacha()">ยกเลิก</button></div>');
 }
-function doImport(){
- let v=($('savebox').value||'').trim();
+function fileImport(inp){const f=inp.files&&inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>applyImport(String(r.result));r.onerror=()=>toast('อ่านไฟล์ไม่ได้');r.readAsText(f);inp.value='';}
+function pasteImport(){const no=()=>toast('อ่านคลิปบอร์ดไม่ได้ กดค้างในช่องด้านล่างแล้ววาง');if(!navigator.clipboard||!navigator.clipboard.readText){no();return;}navigator.clipboard.readText().then(applyImport,no);}
+function doImport(){applyImport($('savebox').value);}
+function applyImport(text){
  try{
+  const v=String(text||'').replace(/\s+/g,'');
   if(!v.startsWith('BKK1:'))throw 0;
   const raw=decodeURIComponent(escape(atob(v.slice(5))));
   JSON.parse(raw);
@@ -4525,7 +4560,7 @@ function drawSettleIcon(c,x,y,z,t){
  c.restore();
 }
 /* ============ v1.8: ความสัมพันธ์บวก/ลบ • แต่งงาน • เครือญาติ ============ */
-const FEEL_MIN=-100,FEEL_MAX=100,WED_M=3000,WED_S=30,WED_NEED=90,ACT_MAX=2;
+const FEEL_MIN=-100,FEEL_MAX=100,WED_M=8000,WED_S=80,WED_NEED=90,ACT_MAX=2;
 const CH_LOVE=['คิดถึงนะ 💕','กินข้าวยัง?','กลับมาปลอดภัยนะ','เหนื่อยไหมวันนี้?'];
 const CH_MAD=['เมื่อกี้ทำไมทำแบบนั้น!','อย่ามายุ่งได้ไหม','พูดแบบนี้หมายความว่าไง?','ทีหลังฟังกันบ้าง!'];
 const CH_MAD2=['ก็เธอก่อนนะ! 💢','เออ! ตามใจ','ไม่อยากคุยแล้ว 😤','ช่างเถอะ!'];
@@ -4813,7 +4848,7 @@ function cardActHtml(s){
  return h;
 }
 /* ----- ย้ายสิ่งก่อสร้าง ----- */
-const moveFee=b=>Math.max(20,Math.round(b.d.cost*.08/10)*10);
+const moveFee=b=>Math.max(20,Math.round(b.d.cost0*.08/10)*10);
 function canMoveB(b){
  if(b.free){toast('🔫 ป้อมปืนเฝ้าประตูเป็นของส่วนกลาง ย้ายไม่ได้');return false;}
  if(b.occ.some(o=>o!==null)||b.users.length||G.survivors.some(s=>s.tb===b)){toast('มีคนใช้งาน/กำลังมาใช้ — ย้ายไม่ได้ตอนนี้');return false;}
@@ -4858,7 +4893,16 @@ function moveBuilding(b,x,y){
 
 /* ===== บันทึกอัปเดต (Changelog) — เพิ่มเวอร์ชันใหม่ไว้บนสุดของ UPD_LOG แล้วป๊อปอัปจะเด้งเองครั้งเดียวต่อเวอร์ชัน ===== */
 const UPD_LOG=[
+ {v:'2.1.1',d:'22 ธ.ค. 2026',t:'ปรับราคาหมวกและปืน',items:[
+   ['⛑️','หมวกถูกลง','ราคาหมวกเหลือประมาณ 60% ของเดิม'],
+   ['🔫','ปืนแพงขึ้น','ราคาปืนเพิ่มประมาณ 15% เพราะยิงได้ไกลกว่าอาวุธประชิด']]},
+ {v:'2.1',d:'22 ธ.ค. 2026',t:'ปรับราคาตามระดับ',items:[
+   ['🐾','สัตว์เลี้ยงและหุ่นยนต์','ค่าสร้าง อัปเลเวล และอาหารขึ้นตามระดับ การรับเลี้ยงสัตว์จรมีค่าใช้จ่าย'],
+   ['🏗️','สิ่งก่อสร้างและยานพาหนะ','ของระดับสูงราคาสูงขึ้น (รื้อหรือย้ายอาคารคิดตามราคาเดิม)'],
+   ['💰','อื่น ๆ','ปรับตู้สุ่ม ของกิน ขยายพื้นที่ เทศกาล และงานแต่ง ของที่มีอยู่แล้วไม่ได้รับผลกระทบ']]},
  {v:'2.0',d:'22 ธ.ค. 2026',t:'รวมอัปเดตใหญ่',items:[
+   ['🚪','ไล่ผู้รอดชีวิตออกจากฐาน','ปุ่มอยู่ในการ์ดตัวละคร อุปกรณ์กลับเข้าคลัง'],
+   ['💰','ปรับราคาอุปกรณ์','ราคาตามระดับและพลัง ค่าอัปเกรดแพงขึ้นตามระดับ'],
    ['🏴','ระบบตีค่ายโจร','ปุ่ม "ค่ายโจร" ที่แถบด้านล่าง เลือกทีมสูงสุด 4 คน ฝ่า 3 ด่าน มี 3 ค่าย ยึดแล้วค่ายจะเก่งขึ้น'],
    ['🦺','เกราะกันพิษและฟื้นฟู','เกราะใหม่ 3 ชุด ระดับ R, SR, SSR และชุดกันสารพิษเดิมกันพิษได้ 70%'],
    ['🦅','ชุด EX พญาครุฑ','ชุดเกราะ ปืนไรเฟิล และดาบ คราฟต์ได้หรือดรอปจากบอส'],
@@ -4959,7 +5003,7 @@ function renderCard(){
   const j=JOBS30[s.jobId],cc=canChange(s),key='s'+s.id+'|'+s.jobId+'|'+(cc?1:0)+'|'+(s.title||'')+'|'+(s.familyName||'')+'|'+(canRetire(s)?1:0)+'|'+(s.eq.w?s.eq.w.n+s.wUp:'')+'|'+(s.eq.a?s.eq.a.n:'')+'|'+(s.eq.h?s.eq.h.n:'');
   if(C.dataset.key!==key){C.dataset.key=key;
    C.innerHTML='<span class="x" onclick="sel=null;renderCard()">✕</span><h3>'+rb(s.rar||'N')+' '+(gOf(s)==='F'?'<span style="color:#ff8ac8">♀</span>':'<span style="color:#6ab8ff">♂</span>')+' '+s.name+(s.familyName?' '+s.familyName:'')+' <span class="note">'+j.ic+' '+j.n+' • T'+j.t+'</span></h3>'+(s.title?'<div class="note" style="color:#ffd24a;margin:0 0 2px">«'+s.title+'»</div>':'')+'<div class="note">ภูมิหลัง: '+s.bg+'</div><div class="pv">'+pvCanvas(s,0,104,112,3.6)+pvText(s,0)+'</div><div id="cardDyn"></div>'+
-    '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn" onclick="openGifts('+s.id+')">🎁 มอบไอเทม</button><button class="btn" onclick="openRel('+s.id+')">💞 ความสัมพันธ์</button><button class="btn '+(cc?'ping':'')+'" onclick="openJobs('+s.id+')">🎓 อาชีพ'+(cc?' 🔔':'')+'</button><button class=btn data-sk='+s.id+' onclick=openSkWin(this.dataset.sk)>🧠 สกิล</button>'+(canRetire(s)?'<button class=btn data-rt='+s.id+' onclick=retireS(+this.dataset.rt)>🎖️ ส่งเกษียณ (Retire)</button>':'')+'</div><div id="cardAct" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"></div>';}
+    '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn" onclick="openGifts('+s.id+')">🎁 มอบไอเทม</button><button class="btn" onclick="openRel('+s.id+')">💞 ความสัมพันธ์</button><button class="btn '+(cc?'ping':'')+'" onclick="openJobs('+s.id+')">🎓 อาชีพ'+(cc?' 🔔':'')+'</button><button class=btn data-sk='+s.id+' onclick=openSkWin(this.dataset.sk)>🧠 สกิล</button>'+'<button class=btn onclick=dismissS('+s.id+')>🚪 ไล่ออกจากฐาน</button>'+(canRetire(s)?'<button class=btn data-rt='+s.id+' onclick=retireS(+this.dataset.rt)>🎖️ ส่งเกษียณ (Retire)</button>':'')+'</div><div id="cardAct" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"></div>';}
   const e=s.eq,jm=Math.floor(s.mast[s.jobId]||0);
   dyn='<div class="note">สถานะ: <b style="color:#ffd27a">'+(MODEN[s.mode]||s.mode)+'</b>'+(s.settled&&s.role?' • 🏡 '+s.role.n+' ('+s.role.t+')':s.wantsSettle?' • อยากตั้งถิ่นฐานถาวร!':'')+'</div>'+famHtml(s)+
    '<div class="bar" style="margin:3px 0"><i style="width:'+Math.round(s.hp/s.maxHp*100)+'%;background:#5fd06b"></i></div><div class="bar"><i style="width:'+Math.round(s.sta/s.maxSta*100)+'%;background:#4aa3ff"></i></div>'+
@@ -5275,7 +5319,7 @@ function toggleFull(){
  document.getElementById('cvFs').onclick=toggleFull;
 })();
 /* ===== ระบบอัปเดตอัตโนมัติ: เช็กเวอร์ชันล่าสุดจากเซิร์ฟเวอร์ แล้วเซฟ + รีเฟรชให้เอง ===== */
-const BUILD_ID='20261222-230000';
+const BUILD_ID='20261222-235000';
 (function(){
  let busy=false;
  async function chk(){
@@ -5425,6 +5469,14 @@ function campRaid(){
  $('gc').innerHTML='<span class="wx" onclick="campClose()">✕</span><h2>'+c.ic+' '+c.n+'</h2><div id="clog"></div><button class="btn" onclick="openCamps()">กลับ</button>';
  let i=0;clearInterval(campTm);campTm=setInterval(()=>{const el=$('clog');if(!el||i>=log.length)return clearInterval(campTm);const d=document.createElement('div');d.textContent=log[i++];el.appendChild(d);},500);
 }
+</script>
+<script>
+/* หน้าเว็บที่ฝังในกรอบใช้ confirm() ไม่ได้ จึงให้กดปุ่มเดิมซ้ำเพื่อยืนยันแทน */
+if(window.self!==window.top){let k='',t=0,el=null;
+ window.confirm=m=>{if(m===k&&Date.now()-t<6000){k='';if(el)el.remove();return true;}
+  k=m;t=Date.now();if(el)el.remove();el=document.createElement('div');el.textContent=m+' — กดปุ่มเดิมอีกครั้งเพื่อยืนยัน';
+  el.style.cssText='position:fixed;left:5%;right:5%;top:80px;z-index:99999;background:#1b2033;color:#fff;border:2px solid #ffc53d;border-radius:10px;padding:12px;text-align:center;pointer-events:none;white-space:pre-line';
+  document.body.appendChild(el);const x=el;setTimeout(()=>x.remove(),6000);return false;};}
 </script>
 </body>
 </html>
